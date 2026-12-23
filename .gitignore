@@ -1,0 +1,32 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# PyInstaller (el .exe se sube en "Releases", no al código; exe.spec sí se sube)
+build/
+dist/
+/*.exe
+
+# Registros y capturas: pueden llevar datos privados
+log/
+*.log
+capturas/
+
+# Lo que guarda la pestaña ODBC: puede llevar consultas reales
+odbc-*.txt
+
+# Copias comprimidas
+*.zip
+*.7z
+*.rar
+
+# Configuración personal del editor
+.vscode/
+.idea/
+.claude/
+
+# Windows
+Thumbs.db
+desktop.ini
