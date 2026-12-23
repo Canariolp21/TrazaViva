@@ -23,7 +23,7 @@
 </p>
 
 > [!WARNING]
-> **El seguimiento de ODBC puede hacer saltar el antivirus.** Usa [Frida](https://frida.re), que algunos antivirus marcan como sospechosa. Lee [Seguimiento de ODBC](#seguimiento-de-odbc) antes de usarlo, sobre todo en un equipo de trabajo.
+> **El seguimiento de ODBC puede hacer saltar el antivirus.** Usa [Frida](https://frida.re), que algunos antivirus marcan como sospechosa. Lee [Seguimiento de ODBC](#seguimiento-de-odbc) antes de usarlo, sobre todo en un equipo corporativo.
 
 ---
 
