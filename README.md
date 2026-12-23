@@ -23,7 +23,7 @@
 </p>
 
 > [!WARNING]
-> **El seguimiento de ODBC puede hacer saltar el antivirus.** Usa [Frida](https://frida.re), que algunos antivirus marcan como sospechosa. Lee [Seguimiento de ODBC](#seguimiento-de-odbc) antes de usarlo, sobre todo en un equipo de trabajo.
+> **El seguimiento de ODBC puede hacer saltar el antivirus.** Usa [Frida](https://frida.re), que algunos antivirus marcan como sospechosa. Lee [Seguimiento de ODBC](#seguimiento-de-odbc) antes de usarlo, sobre todo en un equipo corporativo.
 
 ---
 
@@ -114,7 +114,7 @@ Pulsa **ODBC**, elige una aplicación (o todas) y verás en una pestaña lo que 
 
 **Antes de usarlo, ten en cuenta que:**
 
-- **Puede saltar el antivirus.** Para ver las llamadas, TrazaViva se engancha a la otra aplicación con [Frida](https://frida.re), una herramienta de análisis de software. En un equipo de trabajo, pide permiso antes a tu departamento de informática.
+- **Puede saltar el antivirus.** Para ver las llamadas, TrazaViva se engancha a la otra aplicación con [Frida](https://frida.re), una herramienta de análisis de software. En un equipo corporativo, pide permiso antes a tu departamento de informática.
 - **Podría cerrar la aplicación seguida.** No la modifica en el disco, pero guarda antes lo que tengas a medias.
 - **Si se abrió como administrador**, TrazaViva también tiene que abrirse así.
 - **Las consultas pueden llevar datos personales.** Úsalo solo con aplicaciones que tengas permiso para analizar y revisa lo que guardes antes de compartirlo.
@@ -143,7 +143,7 @@ Si solo quieres leer ficheros, no pulses **ODBC**: TrazaViva no se engancha a na
 <details>
 <summary><b>Mi antivirus avisa al abrirlo o al usar ODBC</b></summary>
 
-El programa no está firmado y lleva dentro Frida, que algunos antivirus marcan porque también puede usarse con malas intenciones. El código está aquí para que cualquiera lo revise, y con `generar_exe.bat` puedes crear tu propio `.exe`. En un equipo de trabajo, no lo desbloquees por tu cuenta: consulta a informática.
+El programa no está firmado y lleva dentro Frida, que algunos antivirus marcan porque también puede usarse con malas intenciones. El código está aquí para que cualquiera lo revise, y con `generar_exe.bat` puedes crear tu propio `.exe`. En un equipo corporativo, no lo desbloquees por tu cuenta: consulta a informática.
 </details>
 
 <details>
