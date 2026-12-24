@@ -17,7 +17,7 @@
 <p align="center">
   <a href="../../releases/latest"><b>⬇️ Descargar TrazaViva para Windows</b></a>
   &nbsp;·&nbsp; <a href="#cómo-se-usa">Cómo se usa</a>
-  &nbsp;·&nbsp; <a href="Manual_TrazaViva.pdf">Manual en PDF</a>
+  &nbsp;·&nbsp; Manual en PDF: <a href="Manual_TrazaViva.pdf">español</a>, <a href="Manual_TrazaViva_EN.pdf">English</a>, <a href="Manual_TrazaViva_PT.pdf">português</a>
   &nbsp;·&nbsp; <a href="#seguimiento-de-odbc">Seguimiento de ODBC</a>
   &nbsp;·&nbsp; <a href="#preguntas-frecuentes">Preguntas frecuentes</a>
 </p>
@@ -79,7 +79,7 @@ Un programa de escritorio para ver ficheros de texto que otro programa está esc
 
 ## Cómo se usa
 
-> 📘 ¿Prefieres una guía completa con capturas? Está todo en el [**manual de usuario (PDF)**](Manual_TrazaViva.pdf).
+> 📘 ¿Prefieres una guía completa con capturas? Está todo en el [**manual de usuario (PDF)**](Manual_TrazaViva.pdf), también en [inglés](Manual_TrazaViva_EN.pdf) y en [portugués](Manual_TrazaViva_PT.pdf).
 
 ### Opción A: el programa ya hecho (recomendado)
 
@@ -194,7 +194,9 @@ recursos/
 exe.spec, version_exe.txt      receta y propiedades del .exe
 pruebas/                       pruebas automáticas
 ejemplo/                       aplicación inventada para probar ODBC
-Manual_TrazaViva.pdf           manual de usuario
+Manual_TrazaViva.pdf           manual de usuario en español
+Manual_TrazaViva_EN.pdf        manual en inglés
+Manual_TrazaViva_PT.pdf        manual en portugués
 licenses/                      textos de licencia de terceros
 docs/img/                      imágenes de este README
 ```
@@ -224,3 +226,5 @@ Los componentes de terceros mantienen sus propias licencias.
 ## English
 
 **TrazaViva** is a free, open-source Windows app for watching log files in real time. Each file opens in its own tab, with regular-expression search, colour rules, adjustable refresh and pause. It can also show live what an application does through ODBC (queries, parameters, rows, timings and errors) by attaching to it with Frida. Some antivirus products may flag Frida. Everything runs locally; nothing is uploaded. The interface is available in Spanish, English and Portuguese.
+
+📘 **User manual (PDF):** [English](Manual_TrazaViva_EN.pdf) · [Spanish](Manual_TrazaViva.pdf) · [Portuguese](Manual_TrazaViva_PT.pdf)
