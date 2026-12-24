@@ -24,6 +24,7 @@
   &nbsp;·&nbsp; <a href="#how-to-use-it">How to use it</a>
   &nbsp;·&nbsp; <a href="#following-odbc">Following ODBC</a>
   &nbsp;·&nbsp; <a href="#frequently-asked-questions">FAQ</a>
+  &nbsp;·&nbsp; <a href="CHANGELOG.md">Changelog</a>
 </p>
 
 > [!WARNING]
@@ -202,6 +203,7 @@ README.es.md, README.pt.md     the same in Spanish and Portuguese
 Manual_TrazaViva_EN.pdf        user manual in English
 Manual_TrazaViva.pdf           manual in Spanish
 Manual_TrazaViva_PT.pdf        manual in Portuguese
+CHANGELOG.md                   changes in each version
 licenses/                      third-party licence texts
 docs/img/                      images for the README files
 ```

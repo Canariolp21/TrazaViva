@@ -24,6 +24,7 @@
   &nbsp;·&nbsp; <a href="#como-se-usa">Como se usa</a>
   &nbsp;·&nbsp; <a href="#seguimento-de-odbc">Seguimento de ODBC</a>
   &nbsp;·&nbsp; <a href="#perguntas-frequentes">Perguntas frequentes</a>
+  &nbsp;·&nbsp; <a href="CHANGELOG.md#alterações">Alterações</a>
 </p>
 
 > [!WARNING]
@@ -202,6 +203,7 @@ README.md, README.es.md        o mesmo em inglês e em espanhol
 Manual_TrazaViva_PT.pdf        manual do utilizador em português
 Manual_TrazaViva_EN.pdf        manual em inglês
 Manual_TrazaViva.pdf           manual em espanhol
+CHANGELOG.md                   alterações de cada versão
 licenses/                      textos de licença de terceiros
 docs/img/                      imagens dos README
 ```
