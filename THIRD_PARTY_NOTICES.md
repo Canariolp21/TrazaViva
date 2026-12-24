@@ -1,32 +1,32 @@
-# Componentes de terceros
+# Third-party components
 
-El código de TrazaViva es MIT (ver [LICENSE](LICENSE)). Este archivo recoge los componentes de otros autores que usa, su licencia y dónde está su código fuente.
+The TrazaViva code is MIT (see [LICENSE](LICENSE)). This file lists the components by other authors that it uses, their licences and where to find their source code.
 
-En este repositorio no hay programas ni bibliotecas de terceros: se instalan con pip. Los textos de sus licencias están en [`licenses/`](licenses).
+This repository contains no third-party programs or libraries: they are installed with pip. Their licence texts are in [`licenses/`](licenses).
 
-## 1. Dependencias de Python
+## 1. Python dependencies
 
-| Paquete | Uso | Licencia | Código |
+| Package | Use | Licence | Source code |
 |---|---|---|---|
-| PySide6 6.12.1 y Shiboken6 (Qt for Python) | interfaz | LGPL-3.0 ([texto](licenses/LGPL-3.0.txt), que complementa a la [GPL-3.0](licenses/GPL-3.0.txt)) | <https://code.qt.io/cgit/pyside/pyside-setup.git/> |
-| Qt 6 (dentro de PySide6) | interfaz | LGPL-3.0 | <https://code.qt.io/cgit/qt/> · <https://download.qt.io/official_releases/qt/> |
-| Frida 17.32.2 | seguimiento de ODBC | wxWindows Library Licence 3.1 ([texto](licenses/Frida-wxWindows-3.1.txt), basada en la [LGPL-2.0](licenses/LGPL-2.0.txt)) | <https://github.com/frida/frida> |
-| PyInstaller 6.22.3 (solo para crear el `.exe`) | empaquetar | GPL-2.0 con excepción del bootloader | <https://github.com/pyinstaller/pyinstaller> |
-| Python | lenguaje | PSF | <https://www.python.org/> |
+| PySide6 6.12.1 and Shiboken6 (Qt for Python) | interface | LGPL-3.0 ([text](licenses/LGPL-3.0.txt), which supplements the [GPL-3.0](licenses/GPL-3.0.txt)) | <https://code.qt.io/cgit/pyside/pyside-setup.git/> |
+| Qt 6 (inside PySide6) | interface | LGPL-3.0 | <https://code.qt.io/cgit/qt/> · <https://download.qt.io/official_releases/qt/> |
+| Frida 17.32.2 | ODBC tracking | wxWindows Library Licence 3.1 ([text](licenses/Frida-wxWindows-3.1.txt), based on the [LGPL-2.0](licenses/LGPL-2.0.txt)) | <https://github.com/frida/frida> |
+| PyInstaller 6.22.3 (only to build the `.exe`) | packaging | GPL-2.0 with the bootloader exception | <https://github.com/pyinstaller/pyinstaller> |
+| Python | language | PSF | <https://www.python.org/> |
 
-## 2. Incluidos solo en el `.exe` de Releases
+## 2. Included only in the `.exe` in Releases
 
-El `.exe` hecho con PyInstaller lleva dentro Python, PySide6 con las partes de Qt que hacen falta, y Frida.
+The `.exe` built with PyInstaller contains Python, PySide6 with the parts of Qt it needs, and Frida.
 
-**Qt y PySide6 (LGPL-3.0):** se usan sin modificar. Puedes sustituirlos por otra versión compatible: cambia el número en `requirements.txt` y ejecuta `generar_exe.bat`, que vuelve a crear el programa desde este código.
+**Qt and PySide6 (LGPL-3.0):** used unmodified. You can replace them with another compatible version: change the number in `requirements.txt` and run `generar_exe.bat`, which rebuilds the program from this source code.
 
-**Frida:** se usa sin modificar. Lleva dentro, a su vez, otras bibliotecas libres, entre ellas GLib y TinyCC (LGPL-2.1, [texto](licenses/LGPL-2.1.txt)), QuickJS (MIT) y Capstone (BSD). Su código está en <https://github.com/frida>.
+**Frida:** used unmodified. It in turn contains other open-source libraries, including GLib and TinyCC (LGPL-2.1, [text](licenses/LGPL-2.1.txt)), QuickJS (MIT) and Capstone (BSD). Its source code is at <https://github.com/frida>.
 
-## 3. Recursos gráficos
+## 3. Graphic resources
 
-- Icono y logo de TrazaViva (`recursos/trazaviva.*`, `docs/img/logo.png`): propios del proyecto, MIT.
-- Fuentes que se ven en las imágenes de `docs/img/`: Inter (SIL Open Font License 1.1, <https://rsms.me/inter/>) y DejaVu Sans Mono (<https://dejavu-fonts.github.io/>). La aplicación no las incluye.
+- TrazaViva icon and logo (`recursos/trazaviva.*`, `docs/img/logo.png`): the project's own, MIT.
+- Fonts seen in the images in `docs/img/`: Inter (SIL Open Font License 1.1, <https://rsms.me/inter/>) and DejaVu Sans Mono (<https://dejavu-fonts.github.io/>). The application does not include them.
 
-## Marcas
+## Trademarks
 
-Windows, SQL Server y Access son marcas de Microsoft. Oracle, MySQL, PostgreSQL y Qt son marcas de sus respectivos dueños. TrazaViva es un proyecto independiente, no afiliado a ninguno de ellos ni a Frida.
+Windows, SQL Server and Access are trademarks of Microsoft. Oracle, MySQL, PostgreSQL and Qt are trademarks of their respective owners. TrazaViva is an independent project, not affiliated with any of them or with Frida.

@@ -219,7 +219,7 @@ O TrazaViva apoia-se nestes projetos livres. Obrigado aos seus autores!
 | [Frida](https://frida.re) | seguimento de ODBC | wxWindows 3.1 |
 | [PyInstaller](https://pyinstaller.org/) | criar o `.exe` | GPL-2.0 com exceção |
 
-Pormenores de cada licença em [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) (em espanhol).
+Pormenores de cada licença em [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) (em inglês).
 
 ## Licença
 

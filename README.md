@@ -219,7 +219,7 @@ TrazaViva builds on these open-source projects. Thank you to their authors!
 | [Frida](https://frida.re) | ODBC tracking | wxWindows 3.1 |
 | [PyInstaller](https://pyinstaller.org/) | building the `.exe` | GPL-2.0 with exception |
 
-Details of each licence in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) (in Spanish).
+Details of each licence in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 ## Licence
 
