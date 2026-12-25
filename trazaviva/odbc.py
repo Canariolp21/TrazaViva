@@ -101,7 +101,7 @@ class Buscador(QThread):
         try:
             self.listo.emit(aplicaciones())
         except Exception as e:  # noqa: BLE001 - se apunta y la lista queda vacía
-            registro.apuntar("ERROR", f"Lista ODBC: {type(e).__name__}: {e}")
+            registro.apuntar("ERROR", t("Lista ODBC: ") + f"{type(e).__name__}: {e}")
             self.listo.emit([])
 
 
@@ -141,12 +141,12 @@ class SeguidorODBC(QThread):
             m = m["payload"]
             if "listo" in m:
                 interprete.ansi = m["ansi"]
-                registro.apuntar("INFO", f"ODBC {app.nombre} (PID {app.pid}, {app.bits} bits): {m['listo']} funciones")
+                registro.apuntar("INFO", f"ODBC {app.nombre} (PID {app.pid}, {app.bits} bits): {m['listo']}" + t(" funciones"))
                 listo["ya"].set()
                 return
             llamadas = interprete.procesar(datos or b"")
             if m["perdidas"]:
-                registro.apuntar("ERROR", f"ODBC {app.nombre}: {m['perdidas']} anotaciones perdidas")
+                registro.apuntar("ERROR", f"ODBC {app.nombre}: {m['perdidas']}" + t(" anotaciones perdidas"))
                 interprete.sentencias.clear()  # lo que se sabía de cada sentencia puede haber cambiado
             for d in llamadas:
                 d.update(pid=app.pid, app=app.nombre)

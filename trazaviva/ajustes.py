@@ -5,7 +5,7 @@ from pathlib import Path
 
 from PySide6.QtCore import QLocale
 
-FICHERO = Path(os.environ.get("APPDATA") or Path.home() / ".config") / "TrazaViva" / "ajustes.json"
+FICHERO = Path(os.environ.get("APPDATA") or os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config") / "TrazaViva" / "ajustes.json"
 
 
 class Ajustes:

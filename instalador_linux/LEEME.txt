@@ -1,0 +1,50 @@
+TrazaViva 1.5 para Linux / for Linux / para Linux
+=================================================
+
+ESPAÑOL
+  TrazaViva muestra en tiempo real los ficheros que otro programa está
+  escribiendo, como los logs. En Linux no incluye el seguimiento de ODBC.
+
+  Abrirlo:      ./TrazaViva            (o  ./TrazaViva /var/log/syslog)
+  Instalarlo:   ./instalar.sh          (en tu usuario, sin sudo; sale en el menú)
+  Quitarlo:     ./instalar.sh --quitar
+
+  Hace falta un Linux de 64 bits (x86_64) con escritorio y glibc 2.34 o
+  posterior: Ubuntu 22.04, Debian 12, Fedora 35 o más recientes.
+  Si un log dice «Permission denied», tu usuario no puede leerlo. En Ubuntu y
+  Debian suele bastar con entrar en el grupo adm y volver a iniciar sesión:
+      sudo usermod -aG adm $USER
+  Si algo falla, pulsa Ctrl+Mayús+W: se abre Diagnóstico, el log del programa.
+  Preferencias: ~/.config/TrazaViva     Diagnóstico: ~/.local/state/TrazaViva/log
+
+ENGLISH
+  TrazaViva shows in real time the files another program is writing to, such as
+  logs. The Linux version does not include ODBC tracking.
+
+  Open it:      ./TrazaViva            (or  ./TrazaViva /var/log/syslog)
+  Install it:   ./instalar.sh          (for your user, no sudo; adds a menu entry)
+  Remove it:    ./instalar.sh --quitar
+
+  It needs 64-bit Linux (x86_64) with a desktop and glibc 2.34 or later:
+  Ubuntu 22.04, Debian 12, Fedora 35 or newer.
+  If a log says "Permission denied", your user cannot read it. On Ubuntu and
+  Debian, joining the adm group and logging in again is usually enough:
+      sudo usermod -aG adm $USER
+  If something fails, press Ctrl+Shift+W: it opens Diagnostics, the program's log.
+  Preferences: ~/.config/TrazaViva      Diagnostics: ~/.local/state/TrazaViva/log
+
+PORTUGUÊS
+  O TrazaViva mostra em tempo real os ficheiros que outro programa está a
+  escrever, como os logs. Em Linux não inclui o seguimento de ODBC.
+
+  Abrir:        ./TrazaViva            (ou  ./TrazaViva /var/log/syslog)
+  Instalar:     ./instalar.sh          (no seu utilizador, sem sudo; fica no menu)
+  Desinstalar:  ./instalar.sh --quitar
+
+  É preciso um Linux de 64 bits (x86_64) com ambiente de trabalho e glibc 2.34
+  ou posterior: Ubuntu 22.04, Debian 12, Fedora 35 ou mais recentes.
+  Se um log indicar «Permission denied», o seu utilizador não o pode ler. Em
+  Ubuntu e Debian costuma bastar entrar no grupo adm e iniciar sessão de novo:
+      sudo usermod -aG adm $USER
+  Se algo falhar, prima Ctrl+Shift+W: abre o Diagnóstico, o log do programa.
+  Preferências: ~/.config/TrazaViva     Diagnóstico: ~/.local/state/TrazaViva/log

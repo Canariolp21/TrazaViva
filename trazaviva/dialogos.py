@@ -1,10 +1,12 @@
 """Ventanas de ODBC, reglas de color, ayuda, guardado y diagnóstico."""
 import time
+from pathlib import Path
 
-from PySide6.QtCore import Qt, QTimer, QUrl
-from PySide6.QtGui import QColor, QDesktopServices, QSyntaxHighlighter, QTextCharFormat
-from PySide6.QtWidgets import (QAbstractItemView, QApplication, QButtonGroup, QCheckBox, QColorDialog, QComboBox, QDialog, QFrame,
-                               QHBoxLayout, QHeaderView, QLabel, QLineEdit, QMenu, QPlainTextEdit, QPushButton,
+from PySide6.QtCore import QRectF, Qt, QTimer, QUrl
+from PySide6.QtGui import QColor, QDesktopServices, QPainter, QSyntaxHighlighter
+from PySide6.QtWidgets import (QAbstractButton, QAbstractItemView, QApplication, QButtonGroup, QCheckBox, QColorDialog,
+                               QComboBox, QDialog, QFileDialog, QFrame,
+                               QHBoxLayout, QHeaderView, QLabel, QLineEdit, QMenu, QMessageBox, QPlainTextEdit, QPushButton,
                                QRadioButton, QScrollArea, QTableWidget, QTableWidgetItem, QToolButton, QVBoxLayout,
                                QWidget)
 
@@ -12,7 +14,7 @@ from . import VERSION, registro
 from .documento import compilar
 from .estilo import PALETA, icono, muestra
 from .odbc import Buscador
-from .textos import contar, t, tamano
+from .textos import contar, numero, t, tamano
 
 
 def etiqueta(texto="", **propiedades):
@@ -324,115 +326,202 @@ class ColorNivel(QSyntaxHighlighter):
         self.c = c
 
     def highlightBlock(self, texto):
-        nivel = texto[20:27].strip()
-        f = QTextCharFormat()
-        f.setForeground(QColor(self.c["error"] if nivel == "ERROR" else self.c["lenta"] if nivel == "AVISO" else self.c["tenue"]))
-        self.setFormat(0, 27, f)
+        self.setFormat(0, 19, QColor(self.c["tenue"]))
+        color = {"ERROR": "error", "AVISO": "lenta", "INFO": "acento"}.get(registro.nivel(texto), "tenue")
+        self.setFormat(20, 7, QColor(self.c[color]))
+
+
+class Interruptor(QAbstractButton):
+    def __init__(self, c, activo):
+        super().__init__(checkable=True, checked=activo, cursor=Qt.CursorShape.PointingHandCursor)
+        self.c = c
+        self.setFixedSize(46, 26)
+
+    def paintEvent(self, _):
+        p = QPainter(self)
+        p.setRenderHint(QPainter.RenderHint.Antialiasing)
+        si = self.isChecked()
+        p.setPen(QColor(self.c["tinta" if self.hasFocus() else "acento" if si else "borde"]))
+        p.setBrush(QColor(self.c["acento" if si else "control"]))
+        p.drawRoundedRect(QRectF(1.5, 1.5, 43, 23), 11.5, 11.5)
+        p.setPen(Qt.PenStyle.NoPen)
+        p.setBrush(QColor(self.c["fondo" if si else "borde"]))
+        p.drawEllipse(QRectF(26 if si else 6, 6, 14, 14))
 
 
 class DialogoDiagnostico(Dialogo):
+    FILTROS = [("Todo", ""), ("Info", "INFO"), ("Avisos", "AVISO"), ("Errores", "ERROR")]
+    MAXIMO = 20000  # líneas a la vista; el recuento las cuenta todas
+
     def __init__(self, ventana):
-        super().__init__(ventana, f"{t('Diagnóstico')} · TrazaViva {VERSION}", 560)
-        self.caja.addWidget(etiqueta(t("Apunta en un archivo lo que hace la aplicación, para poder encontrar un fallo. Actívalo solo cuando haga falta.")))
-        self.si = QCheckBox(checked=registro.activo)
-        self.si.setStyleSheet("font-weight: 600;")
+        super().__init__(ventana, f"{t('Diagnóstico')} · TrazaViva {VERSION}", 960, 640)
+        # Ventana independiente: puede quedar detrás de la principal, minimizarse y maximizarse.
+        self.setParent(None, Qt.WindowType.Window)
+        self.setWindowIcon(ventana.windowIcon())
+        self.lineas, self.vistas, self.leido, self.hay = [], [], 0, None
+
+        self.si = Interruptor(ventana.c, registro.activo)
+        self.si.setAccessibleName(t("Log de diagnóstico"))
         self.si.toggled.connect(self.cambiar)
-        self.que = etiqueta("", tenue=True)
-        self.caja.addWidget(self.si)
-        self.caja.addWidget(self.que)
-        self.caja.addWidget(etiqueta(t("Archivo"), fuerte=True))
-        ruta = etiqueta(str(registro.RUTA))
-        ruta.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
-        self.caja.addWidget(ruta)
-        self.info = etiqueta("", tenue=True)
-        self.caja.addWidget(self.info)
-        self.ver = boton(t("Ver log"), ventana.ver_log)
+        self.titulo, self.que = etiqueta(fuerte=True), etiqueta(tenue=True)
+        ruta = QLineEdit(str(registro.RUTA), readOnly=True, objectName="ruta", accessibleName=t("Archivo"))
+        ruta.setCursorPosition(0)
+        ruta.setTextMargins(-2, 0, 0, 0)  # alineada con los textos de encima
+        textos = QVBoxLayout()
+        textos.setSpacing(2)
+        for x in (self.titulo, self.que, ruta):
+            textos.addWidget(x)
         self.carpeta = boton(t("Abrir carpeta"), lambda: QDesktopServices.openUrl(QUrl.fromLocalFile(str(registro.RUTA.parent))))
         self.vaciar = boton(t("Vaciar log"), self.vaciado)
-        self.caja.addLayout(fila(self.ver, self.carpeta, self.vaciar, None))
-        self.caja.addWidget(etiqueta(t("El log no guarda el contenido de tus ficheros ni lo que buscas. Sí puede incluir nombres de carpetas y de archivos."), tenue=True))
-        self.caja.addWidget(etiqueta(t("Al desactivarlo, el archivo se conserva y solo se siguen apuntando los arranques y los errores."), tenue=True))
-        self.caja.addLayout(fila(None, boton(t("Cerrar"), self.accept, True)))
-        self.reloj = QTimer(self, interval=1000, timeout=self.pintar)
+        tarjeta = QFrame(objectName="tarjeta")
+        dentro = QHBoxLayout(tarjeta)
+        dentro.setContentsMargins(16, 12, 16, 12)
+        dentro.setSpacing(14)
+        dentro.addWidget(self.si)
+        dentro.addLayout(textos, 1)
+        dentro.addWidget(self.carpeta)
+        dentro.addWidget(self.vaciar)
+        self.caja.addWidget(tarjeta)
+
+        self.filtros = QButtonGroup(self)
+        segmento = QFrame(objectName="segmento")
+        botones = QHBoxLayout(segmento)
+        botones.setContentsMargins(3, 3, 3, 3)
+        botones.setSpacing(2)
+        for n, (texto, _) in enumerate(self.FILTROS):
+            b = QToolButton(text=t(texto), checkable=True, checked=n == 0)
+            self.filtros.addButton(b, n)
+            botones.addWidget(b)
+        self.q = QLineEdit(placeholderText=t("Buscar en el log"), clearButtonEnabled=True)
+        self.q.addAction(icono("lupa", ventana.c["tenue"]), QLineEdit.ActionPosition.LeadingPosition)
+        self.seguir = QCheckBox(t("Seguir en directo"), checked=True)
+        self.copia = boton(t("Copiar"), self.copiar)
+        self.guarda = boton(t("Guardar como…"), self.guardar)
+        barra = fila(segmento, self.q, self.seguir, self.copia, self.guarda)
+        barra.setStretch(1, 1)
+        self.caja.addLayout(barra)
+
+        self.texto = QPlainTextEdit(readOnly=True, lineWrapMode=QPlainTextEdit.LineWrapMode.NoWrap, objectName="log",
+                                    maximumBlockCount=self.MAXIMO, accessibleName=t("Contenido del log"))
+        self.texto.setFont(ventana.vista.fuente)
+        self.texto.setStyleSheet(f"font-family: '{ventana.vista.fuente.family()}';")
+        self.color = ColorNivel(self.texto.document(), ventana.c)
+        self.caja.addWidget(self.texto, 1)
+        self.info = etiqueta(tenue=True)
+        self.caja.addWidget(self.info)
+        self.caja.addWidget(etiqueta(t("El log puede incluir nombres de carpetas, de archivos y de aplicaciones. Nunca guarda el contenido de tus ficheros, lo que buscas ni las consultas ODBC."), aviso=True))
+
+        self.moviendo = False
+        self.texto.verticalScrollBar().valueChanged.connect(self.movido)
+        self.filtros.idToggled.connect(lambda _, si: self.filtrar() if si else None)
+        self.q.textChanged.connect(self.filtrar)
+        self.seguir.toggled.connect(lambda si: self.al_final() if si else None)
+        self.reloj = QTimer(self, interval=1000, timeout=self.leer)
         self.reloj.start()
+        self.leer()
+        self.q.setFocus()
+
+    # --- lectura: solo lo añadido desde la última vez ---
+    def leer(self):
+        nuevas, hay = [], True
+        try:
+            with registro.RUTA.open("rb") as f:
+                if f.seek(0, 2) < self.leido:  # vaciado, o empezado de nuevo al llegar a su límite
+                    self.lineas, self.leido = [], 0
+                    self.filtrar()
+                f.seek(self.leido)
+                datos = f.read()
+            fin = datos.rfind(b"\n") + 1
+            self.leido += fin
+            nuevas = datos[:fin].decode("utf-8", "replace").splitlines()
+        except OSError:
+            hay = False
+            if self.lineas:
+                self.lineas, self.leido = [], 0
+                self.filtrar()
+        if nuevas:
+            self.lineas += nuevas
+            self.anadir(nuevas)
+        if nuevas or hay != self.hay:
+            self.hay = hay
+            self.pintar()
+
+    def filtrar(self):
+        self.vistas = []
+        self.texto.clear()
+        self.anadir(self.lineas)
         self.pintar()
 
+    def anadir(self, lineas):
+        q, nivel = self.q.text().lower(), self.FILTROS[self.filtros.checkedId()][1]
+        ver = [x for x in lineas if (not nivel or registro.nivel(x) == nivel) and q in x.lower()]
+        self.vistas += ver
+        if ver:
+            barra = self.texto.verticalScrollBar()
+            donde, self.moviendo = barra.value(), True
+            self.texto.appendPlainText("\n".join(ver[-self.MAXIMO:]))
+            barra.setValue(barra.maximum() if self.seguir.isChecked() else donde)
+            self.moviendo = False
+
+    def movido(self, valor):
+        """Al subir para leer algo se deja de seguir, para que las líneas nuevas no lo quiten de la vista."""
+        if not self.moviendo and valor < self.texto.verticalScrollBar().maximum():
+            self.seguir.setChecked(False)
+
+    def al_final(self):
+        barra = self.texto.verticalScrollBar()
+        barra.setValue(barra.maximum())
+
+    def pintar(self):
+        self.titulo.setText(t("Log activado") if registro.activo else t("Log desactivado"))
+        self.que.setText(t("Se está apuntando todo lo que hace la aplicación. Desactívalo al terminar.") if registro.activo
+                         else t("Solo se apuntan los arranques y los errores. Actívalo solo cuando haga falta.") if self.hay
+                         else t("No se apunta nada. Actívalo solo cuando haga falta: entonces se crea la carpeta log."))
+        for b in (self.carpeta, self.vaciar):
+            b.setEnabled(bool(self.hay))
+        for b in (self.copia, self.guarda):
+            b.setEnabled(bool(self.vistas))
+        self.texto.setPlaceholderText(t("Ninguna línea cumple la búsqueda.") if self.lineas else t("El log está vacío.") if self.hay else "")
+        self.info.setText(" · ".join((contar(len(self.lineas), " registro", " registros"),
+                                      t("mostrando ") + numero(min(len(self.vistas), self.MAXIMO)), tamano(self.leido))))
+
+    # --- acciones ---
     def cambiar(self, si):
         self.v.activar_log(si)
+        self.leer()
         self.pintar()
 
     def vaciado(self):
         if self.vaciar.text() == t("Vaciar log"):
             self.vaciar.setText(t("Confirmar vaciado"))
             return
+        self.vaciar.setText(t("Vaciar log"))
         try:
             registro.RUTA.write_text("", encoding="utf-8")
         except OSError as e:
             self.info.setText(str(e))
-        self.vaciar.setText(t("Vaciar log"))
-        self.pintar()
+            return
+        self.leer()
 
-    def pintar(self):
-        self.si.setText(t("Log activado") if registro.activo else t("Log desactivado"))
-        self.que.setText(t("Se está apuntando todo lo que hace la aplicación") if registro.activo else t("Pulsa el interruptor para activarlo"))
-        hay = registro.RUTA.exists()
-        for b in (self.ver, self.carpeta, self.vaciar):
-            b.setEnabled(hay)
-        self.info.setText(t("Tamaño: ") + tamano(registro.RUTA.stat().st_size) if hay
-                          else t("Todavía no existe. La carpeta log se crea al activarlo."))
+    def copiar(self):
+        QApplication.clipboard().setText("\n".join(self.vistas))
+        self.info.setText(t("Copiado"))
 
-
-class VisorLog(Dialogo):
-    def __init__(self, ventana):
-        super().__init__(ventana, t("Visor del log"), 860, 560)
-        # Ventana independiente: puede quedar detrás de la principal, minimizarse y maximizarse.
-        self.setParent(None, Qt.WindowType.Window)
-        self.setWindowIcon(ventana.windowIcon())
-        self.q = QLineEdit(placeholderText=t("Buscar en el log"))
-        self.nivel = QComboBox(accessibleName=t("Nivel"))
-        for texto, dato in (("Todos los niveles", ""), ("Errores", "ERROR"), ("Avisos", "AVISO"), ("Información", "INFO"), ("Detalle", "DETALLE")):
-            self.nivel.addItem(t(texto), dato)
-        self.caja.addLayout(fila(self.q, self.nivel))
-        self.texto = QPlainTextEdit(readOnly=True, lineWrapMode=QPlainTextEdit.LineWrapMode.NoWrap)
-        self.texto.setFont(ventana.vista.fuente)
-        self.texto.setStyleSheet(f"font-family: '{ventana.vista.fuente.family()}';")
-        self.color = ColorNivel(self.texto.document(), ventana.c)
-        self.caja.addWidget(self.texto, 1)
-        self.nota = etiqueta("", tenue=True)
-        pie = fila(self.nota, boton(t("Copiar"), self.copiar), boton(t("Cerrar"), self.accept, True))
-        pie.setStretch(0, 1)
-        self.caja.addLayout(pie)
-        self.antes = None
-        self.q.textChanged.connect(self.pintar)
-        self.nivel.currentIndexChanged.connect(self.pintar)
-        self.reloj = QTimer(self, interval=1000, timeout=self.pintar)
-        self.reloj.start()
-        self.pintar()
-
-    def pintar(self):
+    def guardar(self):
+        nombre = time.strftime("trazaviva-log_%Y-%m-%d_%H%M.txt")
+        ruta, _ = QFileDialog.getSaveFileName(self, t("Guardar como…"), str(Path.home() / nombre), t("Ficheros de texto") + " (*.txt)")
+        if not ruta:
+            return
         try:
-            lineas = registro.RUTA.read_text(encoding="utf-8", errors="replace").splitlines()[-20000:]
-        except OSError:
-            lineas = []
-        q, nivel = self.q.text().lower(), self.nivel.currentData()
-        ver = [x for x in lineas if (not nivel or x[20:27].strip() == nivel) and q in x.lower()]
-        texto = "\n".join(ver)
-        if texto != self.antes:
-            barra = self.texto.verticalScrollBar()
-            abajo, donde = self.antes is None or barra.value() >= barra.maximum(), barra.value()
-            self.antes = texto
-            self.texto.setPlainText(texto)
-            barra.setValue(barra.maximum() if abajo else donde)
-            self.nota.setText(contar(len(ver), " línea", " líneas") if ver else
-                              t("Ninguna línea cumple la búsqueda.") if lineas else t("El log está vacío."))
+            Path(ruta).write_text("\n".join(self.vistas) + "\n", encoding="utf-8-sig")
+            self.info.setText(t("Guardado: ") + ruta)
+        except OSError as e:
+            QMessageBox.warning(self, "TrazaViva", t("No se ha podido guardar: ") + str(e))
 
     def estado(self):
-        return self.q.text(), self.nivel.currentIndex()
+        return self.q.text(), self.filtros.checkedId(), self.seguir.isChecked()
 
     def poner_estado(self, estado):
         self.q.setText(estado[0])
-        self.nivel.setCurrentIndex(estado[1])
-
-    def copiar(self):
-        QApplication.clipboard().setText(self.antes or "")
-        self.nota.setText(t("Copiado"))
+        self.filtros.button(estado[1]).setChecked(True)
+        self.seguir.setChecked(estado[2])

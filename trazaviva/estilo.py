@@ -1,9 +1,10 @@
 """Colores, iconos y hoja de estilo (Windows 11, claro y oscuro)."""
-from PySide6.QtCore import QByteArray, Qt
+from PySide6.QtCore import QByteArray, QLibraryInfo, Qt, QTranslator
 from PySide6.QtGui import QColor, QIcon, QPainter, QPalette, QPixmap
 from PySide6.QtSvg import QSvgRenderer
 
 from . import RECURSOS
+from .textos import idioma
 
 CLARO = dict(franja="#e8eef7", fondo="#ffffff", suave="#f6f8fb", control="#fdfdfd", linea="#dfe3ea", borde="#868686",
              tinta="#1b1b1b", tenue="#5d5d5d", acento="#005fb8", error="#b3131f", fondo_error="#fde9eb",
@@ -55,6 +56,16 @@ def tinta_sobre(color):
     c = QColor(color)
     canal = [x / 12.92 if x <= .04045 else ((x + .055) / 1.055) ** 2.4 for x in (c.redF(), c.greenF(), c.blueF())]
     return "#1b1b1b" if .2126 * canal[0] + .7152 * canal[1] + .0722 * canal[2] > .2 else "#ffffff"
+
+
+def traducir_qt(app):
+    """Textos propios de Qt: los menús de los campos, el selector de color y, en Linux, el cuadro de abrir."""
+    if viejo := getattr(app, "traductor", None):
+        app.removeTranslator(viejo)
+    app.traductor = QTranslator(app)
+    fichero = {"es": "qtbase_es", "pt": "qtbase_pt_BR"}.get(idioma())  # Qt no trae el portugués de Portugal
+    if fichero and app.traductor.load(fichero, QLibraryInfo.path(QLibraryInfo.LibraryPath.TranslationsPath)):
+        app.installTranslator(app.traductor)
 
 
 def aplicar(app, oscuro):
@@ -118,6 +129,13 @@ QLabel[tenue="true"] { color: %(tenue)s; }
 QLabel[titulo="true"] { font-size: 14pt; font-weight: 600; }
 QLabel[fuerte="true"] { font-weight: 600; }
 QLabel[mal="true"] { color: %(error)s; background: %(fondo_error)s; border-radius: 4px; padding: 6px 8px; }
+QLabel[aviso="true"] { color: %(lenta)s; background: %(fondo_lenta)s; border-radius: 6px; padding: 8px 12px; }
+#tarjeta, #segmento, #log { background: %(suave)s; border: 1px solid %(linea)s; border-radius: 8px; }
+#segmento QToolButton { background: transparent; border: 1px solid transparent; padding: 5px 12px; }
+#segmento QToolButton:hover { background: %(nueva)s; }
+#segmento QToolButton:checked { background: %(fondo)s; color: %(acento)s; border-color: %(linea)s; font-weight: 600; }
+#segmento QToolButton:focus { border-color: %(tinta)s; }
+#ruta, #ruta:focus { background: transparent; border: 0; padding: 0; color: %(tenue)s; }
 QPushButton#lentas { background: %(fondo_lenta)s; color: %(lenta)s; border: 0; font-weight: 600; }
 QPushButton#repetidas { background: %(fondo_rep)s; color: %(rep)s; border: 0; font-weight: 600; }
 """ % {**c, "flecha": (RECURSOS / ("flecha-oscuro.svg" if oscuro else "flecha-claro.svg")).as_posix()})

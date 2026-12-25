@@ -8,7 +8,7 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from trazaviva import RECURSOS, VERSION, llamadas  # noqa: E402
+from trazaviva import RECURSOS, VERSION, llamadas, registro, textos  # noqa: E402
 from trazaviva.documento import Documento, Lineas, compilar, encaja, filas_de  # noqa: E402
 from trazaviva.lector import Seguimiento  # noqa: E402
 from trazaviva.llamadas import Interprete  # noqa: E402
@@ -70,6 +70,23 @@ class Version(unittest.TestCase):
     def test_misma_version_en_el_exe(self):
         texto = (Path(__file__).resolve().parent.parent / "version_exe.txt").read_text(encoding="utf-8")
         self.assertEqual(texto.count(f'Version", "{VERSION}"'), 2)
+
+
+class Log(unittest.TestCase):
+    def test_niveles_en_cualquier_idioma(self):
+        carpeta = tempfile.TemporaryDirectory()
+        self.addCleanup(carpeta.cleanup)
+        self.addCleanup(setattr, registro, "RUTA", registro.RUTA)
+        self.addCleanup(textos.poner_idioma, "es")
+        registro.RUTA = Path(carpeta.name) / "sin" / "crear" / "app.log"
+        for idioma, _ in textos.IDIOMAS:
+            textos.poner_idioma(idioma)
+            for nivel in ("ERROR", "AVISO", "INFO", "DETALLE"):
+                registro.escribir(nivel, "x")
+        lineas = registro.RUTA.read_text(encoding="utf-8").splitlines()
+        self.assertEqual([registro.nivel(x) for x in lineas], ["ERROR", "AVISO", "INFO", "DETALLE"] * 3)
+        self.assertIn(" WARNING x", lineas[5])
+        self.assertEqual({x[27:] for x in lineas}, {" x"})
 
 
 class Busqueda(unittest.TestCase):

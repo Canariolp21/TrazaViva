@@ -3,11 +3,12 @@
 </p>
 
 <p align="center">
-  <img src="docs/img/banner.png" alt="TrazaViva: lector de ficheros en tiempo real para Windows" width="100%">
+  <img src="docs/img/banner.png" alt="TrazaViva: lector de ficheros en tiempo real para Windows y Linux" width="100%">
 </p>
 
 <p align="center">
   <img alt="Windows de 64 bits" src="https://img.shields.io/badge/Windows-64%20bits-005FB8">
+  <img alt="Linux de 64 bits" src="https://img.shields.io/badge/Linux-64%20bits-005FB8">
   <img alt="Python 3.10 a 3.14" src="https://img.shields.io/badge/Python-3.10%20a%203.14-3776AB?logo=python&logoColor=white">
   <img alt="Licencia MIT" src="https://img.shields.io/badge/licencia-MIT-17714B">
   <img alt="100 % local" src="https://img.shields.io/badge/datos-100%25%20local-555">
@@ -15,11 +16,11 @@
 
 <p align="center">
   <b>Mira cómo crecen tus logs en tiempo real, cada uno en su pestaña, y encuentra lo que buscas al momento.</b><br>
-  También enseña en vivo lo que hace una aplicación por ODBC.
+  En Windows, también enseña en vivo lo que hace una aplicación por ODBC.
 </p>
 
 <p align="center">
-  <a href="../../releases/latest"><b>⬇️ Descargar TrazaViva para Windows</b></a>
+  <a href="../../releases/latest"><b>⬇️ Descargar TrazaViva para Windows o Linux</b></a>
   &nbsp;·&nbsp; <a href="Manual_TrazaViva.pdf"><b>📘 Manual de usuario (PDF)</b></a>
   &nbsp;·&nbsp; <a href="#cómo-se-usa">Cómo se usa</a>
   &nbsp;·&nbsp; <a href="#seguimiento-de-odbc">Seguimiento de ODBC</a>
@@ -28,7 +29,7 @@
 </p>
 
 > [!WARNING]
-> **El seguimiento de ODBC puede hacer saltar el antivirus.** Usa [Frida](https://frida.re), que algunos antivirus marcan como sospechosa. Lee [Seguimiento de ODBC](#seguimiento-de-odbc) antes de usarlo, sobre todo en un equipo corporativo.
+> **En Windows, el seguimiento de ODBC puede hacer saltar el antivirus.** Usa [Frida](https://frida.re), que algunos antivirus marcan como sospechosa. Lee [Seguimiento de ODBC](#seguimiento-de-odbc) antes de usarlo, sobre todo en un equipo corporativo.
 
 ---
 
@@ -68,6 +69,11 @@ Un programa de escritorio para ver ficheros de texto que otro programa está esc
   </tr>
 </table>
 
+<p align="center">
+  <img src="docs/img/07_linux.png" alt="TrazaViva en Linux, sin el botón ODBC" width="85%">
+  <br><sub><b>En Linux:</b> la misma ventana, sin la parte de ODBC.</sub>
+</p>
+
 <sub>Los datos de las capturas son inventados.</sub>
 
 ## Qué puede hacer
@@ -77,7 +83,7 @@ Un programa de escritorio para ver ficheros de texto que otro programa está esc
 - **Aguanta los cambios de fichero.** Si el log se vacía o empieza de nuevo con el mismo nombre, sigue leyendo, sin bloquear al programa que lo escribe.
 - **Búsqueda** con texto normal o expresiones regulares, sin distinguir mayúsculas. Trae una [ayuda con ejemplos](docs/img/06_expresiones.png) que se aplican con un clic.
 - **Reglas de color** que se recuerdan y valen para todas las pestañas, con el recuento de cada una.
-- **ODBC en vivo:** conexiones, consultas, parámetros, filas, tiempos y errores.
+- **ODBC en vivo (solo en Windows):** conexiones, consultas, parámetros, filas, tiempos y errores.
 - **Ligero.** Guarda las líneas comprimidas en memoria.
 - **Español, inglés y portugués**, con tema claro y oscuro.
 
@@ -85,7 +91,7 @@ Un programa de escritorio para ver ficheros de texto que otro programa está esc
 
 > 📘 ¿Prefieres una guía completa con capturas? Está todo en el [**manual de usuario (PDF)**](Manual_TrazaViva.pdf).
 
-### Opción A: el programa ya hecho (recomendado)
+### Windows: el programa ya hecho (recomendado)
 
 1. Descarga `TrazaViva.exe` desde [Releases](../../releases/latest).
 2. Haz doble clic. No hace falta instalar nada más.
@@ -93,12 +99,34 @@ Un programa de escritorio para ver ficheros de texto que otro programa está esc
 
 > Windows puede avisar con «Windows protegió su PC» porque el programa no está firmado. Pulsa **Más información → Ejecutar de todas formas**.
 
-### Opción B: desde el código (con Python)
+### Linux: el programa ya hecho (recomendado)
 
-1. Instala [Python](https://www.python.org/downloads/windows/) de 64 bits, de 3.10 a 3.14 (la variante 3.14t no sirve).
+1. Descarga `TrazaViva-1.5-x86_64.AppImage` desde [Releases](../../releases/latest).
+2. Dale permiso de ejecución y ábrelo:
+   ```sh
+   chmod +x TrazaViva-1.5-x86_64.AppImage
+   ./TrazaViva-1.5-x86_64.AppImage
+   ```
+
+Es un solo fichero y no hay que instalarlo. También puedes darle el permiso en **Propiedades → Permisos** y abrirlo con doble clic. Si dice que falta FUSE, instala el paquete `fuse3` o ábrelo con `--appimage-extract-and-run`.
+
+**Para tenerlo en el menú de aplicaciones**, descarga en su lugar `TrazaViva-1.5-linux-x86_64.tar.gz` e instálalo en tu usuario, sin `sudo`:
+
+```sh
+tar xzf TrazaViva-1.5-linux-x86_64.tar.gz
+cd TrazaViva-1.5-linux-x86_64
+./instalar.sh
+```
+
+Para quitarlo: `./instalar.sh --quitar`. La versión de Linux sirve para seguir ficheros; no incluye ODBC ni Frida.
+
+### Desde el código (con Python)
+
+1. Instala [Python](https://www.python.org/downloads/) de 64 bits, de 3.10 a 3.14 (la variante 3.14t no sirve).
 2. Descarga el proyecto (botón verde **Code → Download ZIP**) y descomprímelo.
-3. Doble clic en **`generar_exe.bat`**. Prepara todo y deja el programa en `dist\TrazaViva.exe`.
-4. Después, **`ejecutar.bat`** abre TrazaViva directamente desde el código.
+3. En Windows, doble clic en **`generar_exe.bat`**. Prepara todo y deja el programa en `dist\TrazaViva.exe`.
+4. En Linux, ejecuta **`sh generar_linux.sh`**. Deja el programa, su `.tar.gz` y su `.AppImage` en `dist/`.
+5. Después, **`ejecutar.bat`** o **`sh ejecutar.sh`** abre TrazaViva directamente desde el código.
 
 ### Atajos de teclado
 
@@ -109,10 +137,12 @@ Un programa de escritorio para ver ficheros de texto que otro programa está esc
 | `Intro` / `Mayús+Intro` (en el buscador) o `F3` / `Mayús+F3` | Coincidencia siguiente / anterior |
 | `Ctrl+Tab` / `Ctrl+Mayús+Tab` | Pestaña siguiente / anterior |
 | `Ctrl+W` | Cerrar la pestaña |
-| `Ctrl+S` | Guardar en un fichero lo que muestra una pestaña ODBC |
-| `Ctrl+Mayús+W` | Diagnóstico: registro de errores de la propia aplicación |
+| `Ctrl+S` | Guardar en un fichero lo que muestra una pestaña ODBC (solo en Windows) |
+| `Ctrl+Mayús+W` | Abrir **Diagnóstico**, el registro de errores de la propia aplicación (solo con el teclado, no hay botón) |
 
 ## Seguimiento de ODBC
+
+*Solo en la versión de Windows.*
 
 Pulsa **ODBC**, elige una aplicación (o todas) y verás en una pestaña lo que hace desde ese momento. Con un clic en una línea sale el SQL completo, sus parámetros, las primeras 100 filas o el error.
 
@@ -132,12 +162,13 @@ Si solo quieres leer ficheros, no pulses **ODBC**: TrazaViva no se engancha a na
 - Todo ocurre **en tu PC**. TrazaViva no tiene servidores ni envía datos a ningún sitio.
 - Solo lee tus ficheros; nunca escribe en ellos.
 - Las contraseñas de las cadenas de conexión ODBC se ocultan.
-- Recuerda tus preferencias y reglas de color en `%APPDATA%\TrazaViva\ajustes.json`.
+- Recuerda tus preferencias y reglas de color en `%APPDATA%\TrazaViva\ajustes.json` (en Linux, `~/.config/TrazaViva/ajustes.json`).
 - El registro de diagnóstico está apagado hasta que lo activas. No guarda el contenido de tus ficheros ni lo que buscas, pero sí nombres de carpetas y archivos.
 
 ## Limitaciones
 
-- Solo para **Windows de 64 bits**. Se ha probado en Windows 11.
+- Para **Windows de 64 bits** (probado en Windows 11) y **Linux x86_64** con escritorio y glibc 2.34 o posterior (probado en Ubuntu 22.04 y 24.04).
+- El seguimiento de ODBC solo existe en Windows.
 - De un fichero de más de 300 MB se muestra solo el final.
 - Lee texto en UTF-8, UTF-16 (con su marca inicial) y Windows-1252.
 - En ODBC solo se ve lo que ocurre desde que te conectas, no lo anterior.
@@ -154,6 +185,18 @@ El programa no está firmado y lleva dentro Frida, que algunos antivirus marcan 
 <summary><b>Mi aplicación no sale en la lista de ODBC</b></summary>
 
 Tiene que estar abierta y haber usado ya ODBC. Pulsa «Actualizar lista». Si sigue sin salir, cierra TrazaViva y ábrelo como administrador.
+</details>
+
+<details>
+<summary><b>TrazaViva falla o se comporta de forma extraña</b></summary>
+
+Pulsa `Ctrl+Mayús+W` con la ventana de TrazaViva delante: se abre **Diagnóstico**. No tiene botón, así que es la única forma de entrar. Activa el interruptor, repite lo que provoca el problema y consulta el log en esa misma ventana. Desactívalo al terminar.
+</details>
+
+<details>
+<summary><b>En Linux, un log de <code>/var/log</code> dice «Permission denied»</b></summary>
+
+Tu usuario no puede leerlo. En Ubuntu y Debian suele bastar con `sudo usermod -aG adm $USER` y volver a iniciar sesión. No abras TrazaViva como root.
 </details>
 
 <details>
@@ -175,11 +218,12 @@ Hecho en **Python + PySide6**. El seguimiento de ODBC usa **Frida**, con un agen
 | Fichero | Para qué sirve |
 |---|---|
 | `generar_exe.bat` | Prepara el entorno si falta y crea `dist\TrazaViva.exe`. Con `carpeta` crea una carpeta en vez de un solo archivo |
-| `ejecutar.bat` | Abre TrazaViva sin crear el `.exe` |
+| `generar_linux.sh` | Lo mismo en Linux: crea `dist/TrazaViva`, su `.tar.gz` y su `.AppImage` |
+| `ejecutar.bat`, `ejecutar.sh` | Abren TrazaViva sin crear el ejecutable |
 | `ejemplo_odbc.bat` | Abre la aplicación de ejemplo que usa ODBC |
 | `probar_odbc.bat` | Prueba mínima de ODBC en la consola |
 
-Pruebas: `.venv\Scripts\python -m unittest discover pruebas`
+Pruebas: `.venv\Scripts\python -m unittest discover pruebas` (en Linux, `.venv/bin/python`)
 
 **Estructura:**
 
@@ -195,7 +239,8 @@ trazaviva/
 recursos/
   agente.js, agente.c          lo que se carga en la aplicación seguida
   textos.json                  traducciones
-exe.spec, version_exe.txt      receta y propiedades del .exe
+exe.spec, version_exe.txt      receta del ejecutable y propiedades del .exe
+instalador_linux/              instalador y LEEME de la versión de Linux
 pruebas/                       pruebas automáticas
 ejemplo/                       aplicación inventada para probar ODBC
 README.es.md                   este fichero (español)
@@ -218,8 +263,8 @@ TrazaViva se apoya en estos proyectos libres. ¡Gracias a sus autores!
 |---|---|---|
 | [Python](https://www.python.org/) | lenguaje | PSF |
 | [PySide6 / Qt](https://doc.qt.io/qtforpython-6/) | interfaz | LGPL-3.0 |
-| [Frida](https://frida.re) | seguimiento de ODBC | wxWindows 3.1 |
-| [PyInstaller](https://pyinstaller.org/) | crear el `.exe` | GPL-2.0 con excepción |
+| [Frida](https://frida.re) | seguimiento de ODBC (solo Windows) | wxWindows 3.1 |
+| [PyInstaller](https://pyinstaller.org/) | crear los ejecutables | GPL-2.0 con excepción |
 
 Detalles de cada licencia en [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) (en inglés).
 

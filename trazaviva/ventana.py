@@ -11,11 +11,11 @@ from PySide6.QtWidgets import (QApplication, QComboBox, QFileDialog, QFrame, QHB
                                QMainWindow, QMenu, QMessageBox, QPlainTextEdit, QPushButton, QSizePolicy, QStackedWidget,
                                QTableWidget, QTableWidgetItem, QTabBar, QToolButton, QVBoxLayout, QWidget)
 
-from . import VERSION, registro
-from .dialogos import (DialogoAyuda, DialogoDiagnostico, DialogoGuardar, DialogoODBC, DialogoReglas, VisorLog, boton,
+from . import HAY_ODBC, VERSION, registro
+from .dialogos import (DialogoAyuda, DialogoDiagnostico, DialogoGuardar, DialogoODBC, DialogoReglas, boton,
                        etiqueta, fila)
 from .documento import Documento, cabecera_odbc, compilar, encaja, filas_de
-from .estilo import aplicar, icono, icono_app, tinta_sobre
+from .estilo import aplicar, icono, icono_app, tinta_sobre, traducir_qt
 from .lector import AUTOMATICO, Lector
 from .odbc import SeguidorODBC
 from .textos import IDIOMAS, contar, idioma, numero, poner_idioma, segundos, t, tamano
@@ -27,6 +27,8 @@ LENTAS = [(0, "No marcar"), (50, "desde 0,05 s"), (100, "desde 0,1 s"), (250, "d
           (1000, "desde 1 s"), (2000, "desde 2 s"), (5000, "desde 5 s")]
 REPETIDAS = [(0, "No marcar"), (3, "desde 3 seguidas"), (5, "desde 5 seguidas"), (10, "desde 10 seguidas"),
              (20, "desde 20 seguidas"), (50, "desde 50 seguidas")]
+
+TITULO = f"TrazaViva {VERSION}"
 
 
 class Pestanas(QTabBar):
@@ -59,14 +61,14 @@ class Ventana(QMainWindow):
         self.docs, self.doc = [], None
         self.parados = []  # hilos que terminan por su cuenta
         self.rx = None
-        self.setWindowTitle("TrazaViva")
+        self.setWindowTitle(TITULO)
         self.setWindowIcon(icono_app())
         self.resize(1200, 760)
         self.setMinimumSize(760, 460)
         self.setAcceptDrops(True)
         self.compilar_reglas()
         self.ayuda = None
-        self.sueltas = {}  # Diagnóstico y visor del log: no bloquean la ventana principal
+        self.sueltas = {}  # Diagnóstico: no bloquea la ventana principal
         self.al_dia = True
         # Las búsquedas largas avanzan a trozos de pocos milisegundos entre un repintado y otro.
         self.seguido = QTimer(self, singleShot=True, interval=5, timeout=self.seguir_buscando)
@@ -119,7 +121,7 @@ class Ventana(QMainWindow):
         return icono(nombre, self.c[color])
 
     def herramienta(self, nombre, texto, accion=None, plano=True, rotulo=""):
-        b = QToolButton(icon=self.ico(nombre) if nombre else icono_app(), toolTip=texto, accessibleName=texto, text=rotulo)
+        b = QToolButton(icon=self.ico(nombre), toolTip=texto, accessibleName=texto, text=rotulo)
         b.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextBesideIcon if rotulo else Qt.ToolButtonStyle.ToolButtonIconOnly)
         b.setProperty("plano", plano)
         if accion:
@@ -135,15 +137,12 @@ class Ventana(QMainWindow):
         self.lista = self.herramienta("baja", t("Ver todas las pestañas"), self.ver_lista, rotulo=" ")
         self.lista.setLayoutDirection(Qt.LayoutDirection.RightToLeft)
         self.boton_idioma = self.herramienta("idioma", t("Idioma"), self.ver_idiomas)
-        logo = self.herramienta("", t("Diagnóstico (Ctrl+Mayús+W)"), self.diagnostico, rotulo=" TrazaViva")
-        logo.setStyleSheet("font-weight: 600;")
         c = QHBoxLayout(franja)
         c.setContentsMargins(6, 6, 8, 0)
         c.setSpacing(4)
-        c.addWidget(logo)
         c.addWidget(self.pestanas, 1, Qt.AlignmentFlag.AlignBottom)
-        for w in (self.lista, self.herramienta("abrir", t("Abrir") + " (Ctrl+O)", self.abrir, rotulo=t("Abrir")),
-                  self.herramienta("odbc", t("Ver en tiempo real la conexión ODBC de una aplicación"), self.odbc, rotulo="ODBC"),
+        odbc = [self.herramienta("odbc", t("Ver en tiempo real la conexión ODBC de una aplicación"), self.odbc, rotulo="ODBC")] if HAY_ODBC else []
+        for w in (self.lista, self.herramienta("abrir", t("Abrir") + " (Ctrl+O)", self.abrir, rotulo=t("Abrir")), *odbc,
                   self.boton_idioma, self.herramienta("tema", t("Cambiar entre tema claro y oscuro"), self.cambiar_tema)):
             c.addWidget(w)
         return franja
@@ -285,7 +284,7 @@ class Ventana(QMainWindow):
             if not x.odbc:
                 x.fuente.ajustar(oculto=x is not d)
         self.paginas.setCurrentIndex(1 if d else 0)
-        self.setWindowTitle(f"{d.nombre} · TrazaViva" if d else "TrazaViva")
+        self.setWindowTitle(f"{d.nombre} · {TITULO}" if d else TITULO)
         self.lista.setVisible(self.pestanas.no_caben())
         if not d:
             self.vista.doc = None
@@ -386,7 +385,7 @@ class Ventana(QMainWindow):
 
     def rotado(self, d):
         d.previos += d.ultimo  # el pie cuenta también lo leído del fichero anterior
-        registro.apuntar("AVISO", "Rotado: " + d.ruta)
+        registro.apuntar("AVISO", t("Rotado: ") + d.ruta)
 
     def llegadas(self, d, nuevas, primera=False):
         if d is self.doc:
@@ -400,7 +399,7 @@ class Ventana(QMainWindow):
 
     def fallo(self, d, texto):
         d.aviso = t("El fichero no está disponible. Se sigue intentando.") if texto else ""
-        registro.apuntar("ERROR" if texto else "INFO", f"{d.ruta}: {texto or 'disponible'}")
+        registro.apuntar("ERROR" if texto else "INFO", f"{d.ruta}: {texto or t('disponible')}")
         self.pintar_pie()
 
     def dragEnterEvent(self, e):
@@ -803,6 +802,7 @@ class Ventana(QMainWindow):
         self.aj.idioma = codigo
         self.guardar_ajustes()
         poner_idioma(codigo)
+        traducir_qt(QApplication.instance())
         for d in self.docs:
             d.traducir()
             if d.odbc == "todas":
@@ -813,14 +813,11 @@ class Ventana(QMainWindow):
         try:
             self.aj.guardar()
         except OSError as e:
-            registro.apuntar("ERROR", f"Ajustes: {e}")
+            registro.apuntar("ERROR", t("Ajustes: ") + str(e))
 
     # --- diagnóstico y cierre ---
     def diagnostico(self):
         self.abrir_suelta(DialogoDiagnostico)
-
-    def ver_log(self):
-        self.abrir_suelta(VisorLog)
 
     def abrir_suelta(self, clase, estado=None):
         """Ventana que deja seguir usando la principal; si ya está abierta, la trae delante."""

@@ -4,6 +4,17 @@
 
 Changes in each version of TrazaViva, newest first.
 
+## 1.5 (2026-12-25)
+
+- **New Linux version**, just for following logs: tabs, search, colour rules and refresh as on Windows, without the ODBC part. It comes as an AppImage, a single file that opens without installing anything, and as a `.tar.gz` with an installer that needs no administrator permissions.
+- **Qt’s own texts** (the menus of the text boxes and the custom colour picker) now appear in Spanish and Portuguese too; in Portuguese, with Brazilian wording.
+- **New Diagnostics window**: the switch and the log are now together, with buttons to show everything, information, warnings or errors, a search box, live following, and copy and save.
+- **Diagnostics opens with `Ctrl+Shift+W`** only. The button with the logo is gone from the bar, so more tabs fit.
+- **The version** is now shown in the title bar of the window.
+- **The diagnostics log is fully translated**, including the warning and detail levels, which always came out in Spanish.
+- The Windows version keeps everything it had, ODBC included.
+- Manual and README updated, with a section on Linux.
+
 ## 1.0 (2026-12-23)
 
 First public version.
@@ -24,6 +35,17 @@ First public version.
 
 Cambios de cada versión de TrazaViva, de la más reciente a la más antigua.
 
+## Versión 1.5 (25-12-2026)
+
+- **Nueva versión para Linux**, solo para seguir logs: pestañas, búsqueda, reglas de color y refresco como en Windows, sin la parte de ODBC. Viene como AppImage, un solo fichero que se abre sin instalar nada, y como `.tar.gz` con un instalador que no necesita permisos de administrador.
+- **Los textos propios de Qt** (los menús de los campos de texto y el selector de color personalizado) salen ahora también en español y portugués; en portugués, con las palabras de Brasil.
+- **Nueva ventana de Diagnóstico**: el interruptor y el log están ahora juntos, con botones para ver todo, información, avisos o errores, buscador, seguimiento en directo, y copiar y guardar.
+- **Diagnóstico se abre solo con `Ctrl+Mayús+W`**. El botón con el logo ya no está en la barra, así que caben más pestañas.
+- **La versión** se ve ahora en la barra de título de la ventana.
+- **El log de diagnóstico está traducido del todo**, incluidos los niveles de aviso y detalle, que salían siempre en español.
+- La versión de Windows conserva todo lo que tenía, ODBC incluido.
+- Manual y README actualizados, con un apartado sobre Linux.
+
 ## Versión 1.0 (23-12-2026)
 
 Primera versión pública.
@@ -43,6 +65,17 @@ Primera versión pública.
 # Alterações
 
 Alterações de cada versão do TrazaViva, da mais recente para a mais antiga.
+
+## Versão 1.5 (25-12-2026)
+
+- **Nova versão para Linux**, só para seguir logs: separadores, procura, regras de cor e atualização como em Windows, sem a parte de ODBC. Vem como AppImage, um único ficheiro que se abre sem instalar nada, e como `.tar.gz` com um instalador que não precisa de permissões de administrador.
+- **Os textos próprios do Qt** (os menus das caixas de texto e o seletor de cor personalizada) aparecem agora também em espanhol e português; em português, com as palavras do Brasil.
+- **Nova janela de Diagnóstico**: o interruptor e o log estão agora juntos, com botões para ver tudo, informação, avisos ou erros, caixa de procura, seguimento em direto, e copiar e guardar.
+- **O Diagnóstico abre-se só com `Ctrl+Shift+W`**. O botão com o logótipo já não está na barra, por isso cabem mais separadores.
+- **A versão** vê-se agora na barra de título da janela.
+- **O log de diagnóstico está totalmente traduzido**, incluindo os níveis de aviso e detalhe, que saíam sempre em espanhol.
+- A versão de Windows conserva tudo o que tinha, ODBC incluído.
+- Manual e README atualizados, com uma secção sobre Linux.
 
 ## Versão 1.0 (23-12-2026)
 

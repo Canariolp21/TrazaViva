@@ -21,6 +21,11 @@ def t(texto):
     return _textos.get(_idioma, {}).get(texto, texto)
 
 
+def variantes(texto):
+    """El texto en todos los idiomas."""
+    return {texto, *(x.get(texto, texto) for x in _textos.values())}
+
+
 def numero(n, decimales=0):
     s = f"{n:,.{decimales}f}"
     return s if _idioma == "en" else s.replace(",", " ").replace(".", ",").replace(" ", ".")
