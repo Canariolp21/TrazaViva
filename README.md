@@ -169,7 +169,7 @@ If you only want to read files, do not click **ODBC**: TrazaViva does not attach
 
 - For **64-bit Windows** (tested on Windows 11) and **x86_64 Linux** with a desktop and glibc 2.34 or later (tested on Ubuntu 22.04 and 24.04).
 - Following ODBC is only available on Windows.
-- For files larger than 300 MB, only the end is shown.
+- Large files work too. If a file is over 300 MB, TrazaViva opens the last 300 MB, which is the most recent part, and keeps showing everything that arrives live. What came before is not shown or searched, so as not to use too much memory. Your file is not modified.
 - It reads text in UTF-8, UTF-16 (with its byte order mark) and Windows-1252.
 - In ODBC you only see what happens after you connect, not what came before.
 

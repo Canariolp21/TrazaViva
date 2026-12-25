@@ -169,7 +169,7 @@ Si solo quieres leer ficheros, no pulses **ODBC**: TrazaViva no se engancha a na
 
 - Para **Windows de 64 bits** (probado en Windows 11) y **Linux x86_64** con escritorio y glibc 2.34 o posterior (probado en Ubuntu 22.04 y 24.04).
 - El seguimiento de ODBC solo existe en Windows.
-- De un fichero de más de 300 MB se muestra solo el final.
+- Los ficheros grandes también funcionan. Si uno pasa de 300 MB, TrazaViva abre los últimos 300 MB, que es lo más reciente, y sigue mostrando en vivo todo lo que llega. Lo anterior no se ve ni se busca, para no gastar demasiada memoria. Tu fichero no se modifica.
 - Lee texto en UTF-8, UTF-16 (con su marca inicial) y Windows-1252.
 - En ODBC solo se ve lo que ocurre desde que te conectas, no lo anterior.
 
