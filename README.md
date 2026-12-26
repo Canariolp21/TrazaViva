@@ -79,7 +79,7 @@ A desktop program for viewing text files that another program is writing to, suc
 ## What it can do
 
 - **Several files in tabs.** If lines arrive in a tab you are not looking at, it tells you how many.
-- **Refresh at your own pace** for each file: automatic, or every 0.5 to 5 seconds. And a button to pause and resume.
+- **Refresh at your own pace** for each file: automatic, or every 0.25 to 5 seconds. And a button to pause and resume.
 - **Copes with file changes.** If the log is emptied or starts again under the same name, it keeps reading, without locking out the program that writes it.
 - **Search** with plain text or regular expressions, ignoring upper and lower case. It includes [help with examples](docs/img/en/06_expresiones.png) you can apply with one click.
 - **Colour rules** that are remembered and apply to every tab, each with its own count.
@@ -101,20 +101,20 @@ A desktop program for viewing text files that another program is writing to, suc
 
 ### Linux: the ready-made program (recommended)
 
-1. Download `TrazaViva-1.5-x86_64.AppImage` from [Releases](../../releases/latest).
+1. Download `TrazaViva-1.6-x86_64.AppImage` from [Releases](../../releases/latest).
 2. Allow it to run and open it:
    ```sh
-   chmod +x TrazaViva-1.5-x86_64.AppImage
-   ./TrazaViva-1.5-x86_64.AppImage
+   chmod +x TrazaViva-1.6-x86_64.AppImage
+   ./TrazaViva-1.6-x86_64.AppImage
    ```
 
 It is a single file and needs no installation. You can also allow it to run from its **Properties → Permissions** and open it with a double-click. If it says that FUSE is missing, install the `fuse3` package or open it with `--appimage-extract-and-run`.
 
-**To have it in the applications menu**, download `TrazaViva-1.5-linux-x86_64.tar.gz` instead and install it for your user, no `sudo` needed:
+**To have it in the applications menu**, download `TrazaViva-1.6-linux-x86_64.tar.gz` instead and install it for your user, no `sudo` needed:
 
 ```sh
-tar xzf TrazaViva-1.5-linux-x86_64.tar.gz
-cd TrazaViva-1.5-linux-x86_64
+tar xzf TrazaViva-1.6-linux-x86_64.tar.gz
+cd TrazaViva-1.6-linux-x86_64
 ./instalar.sh
 ```
 

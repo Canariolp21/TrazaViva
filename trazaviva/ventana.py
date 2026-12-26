@@ -21,8 +21,10 @@ from .odbc import SeguidorODBC
 from .textos import IDIOMAS, contar, idioma, numero, poner_idioma, segundos, t, tamano
 from .vista import Vista
 
-REFRESCOS = [(0, "Automático"), (500, "0,5 segundos"), (1000, "1 segundo"), (1500, "1,5 segundos"), (2000, "2 segundos"),
-             (3000, "3 segundos"), (4000, "4 segundos"), (5000, "5 segundos")]
+REFRESCOS = [(0, "Automático"), (250, "0,25 segundos"), (500, "0,5 segundos"), (750, "0,75 segundos"),
+             (1000, "1 segundo"), (1500, "1,5 segundos"), (2000, "2 segundos"), (2500, "2,5 segundos"),
+             (3000, "3 segundos"), (3500, "3,5 segundos"), (4000, "4 segundos"), (4500, "4,5 segundos"),
+             (5000, "5 segundos")]
 LENTAS = [(0, "No marcar"), (50, "desde 0,05 s"), (100, "desde 0,1 s"), (250, "desde 0,25 s"), (500, "desde 0,5 s"),
           (1000, "desde 1 s"), (2000, "desde 2 s"), (5000, "desde 5 s")]
 REPETIDAS = [(0, "No marcar"), (3, "desde 3 seguidas"), (5, "desde 5 seguidas"), (10, "desde 10 seguidas"),
@@ -47,6 +49,7 @@ class Pestanas(QTabBar):
 
 def desplegable(opciones, valor, nombre, accion):
     c = QComboBox(accessibleName=nombre, toolTip=nombre)
+    c.setMaxVisibleItems(len(opciones))  # la lista entera, sin desplazarla
     for dato, texto in opciones:
         c.addItem(t(texto), dato)
     c.setCurrentIndex(max(0, c.findData(valor)))
@@ -374,7 +377,7 @@ class Ventana(QMainWindow):
         d.bytes = d.previos + n
         d.ultimo = n
         if d.fuente.seguimiento.recortado and not d.aviso:
-            d.aviso = t("Fichero grande: se muestra solo el final")
+            d.aviso = t("Fichero grande: se muestran los últimos 300 MB y lo que vaya llegando")
         primera = not d.lineas
         nuevas = d.anadir(lineas, parcial)
         if primera:

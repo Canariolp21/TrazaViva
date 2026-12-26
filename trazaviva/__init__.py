@@ -3,7 +3,7 @@ import os
 import sys
 from pathlib import Path
 
-VERSION = "1.5"
+VERSION = "1.6"
 HAY_ODBC = sys.platform == "win32"  # en Linux solo se leen ficheros: la parte de ODBC no se enseña
 RAIZ = Path(__file__).resolve().parent.parent
 # En el .exe, PyInstaller deja los recursos en sys._MEIPASS.

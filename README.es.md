@@ -79,7 +79,7 @@ Un programa de escritorio para ver ficheros de texto que otro programa está esc
 ## Qué puede hacer
 
 - **Varios ficheros en pestañas.** Si llegan líneas a una pestaña que no estás mirando, te dice cuántas.
-- **Refresco a tu gusto** en cada fichero: automático o entre 0,5 y 5 segundos. Y un botón para pausar y continuar.
+- **Refresco a tu gusto** en cada fichero: automático o entre 0,25 y 5 segundos. Y un botón para pausar y continuar.
 - **Aguanta los cambios de fichero.** Si el log se vacía o empieza de nuevo con el mismo nombre, sigue leyendo, sin bloquear al programa que lo escribe.
 - **Búsqueda** con texto normal o expresiones regulares, sin distinguir mayúsculas. Trae una [ayuda con ejemplos](docs/img/06_expresiones.png) que se aplican con un clic.
 - **Reglas de color** que se recuerdan y valen para todas las pestañas, con el recuento de cada una.
@@ -101,20 +101,20 @@ Un programa de escritorio para ver ficheros de texto que otro programa está esc
 
 ### Linux: el programa ya hecho (recomendado)
 
-1. Descarga `TrazaViva-1.5-x86_64.AppImage` desde [Releases](../../releases/latest).
+1. Descarga `TrazaViva-1.6-x86_64.AppImage` desde [Releases](../../releases/latest).
 2. Dale permiso de ejecución y ábrelo:
    ```sh
-   chmod +x TrazaViva-1.5-x86_64.AppImage
-   ./TrazaViva-1.5-x86_64.AppImage
+   chmod +x TrazaViva-1.6-x86_64.AppImage
+   ./TrazaViva-1.6-x86_64.AppImage
    ```
 
 Es un solo fichero y no hay que instalarlo. También puedes darle el permiso en **Propiedades → Permisos** y abrirlo con doble clic. Si dice que falta FUSE, instala el paquete `fuse3` o ábrelo con `--appimage-extract-and-run`.
 
-**Para tenerlo en el menú de aplicaciones**, descarga en su lugar `TrazaViva-1.5-linux-x86_64.tar.gz` e instálalo en tu usuario, sin `sudo`:
+**Para tenerlo en el menú de aplicaciones**, descarga en su lugar `TrazaViva-1.6-linux-x86_64.tar.gz` e instálalo en tu usuario, sin `sudo`:
 
 ```sh
-tar xzf TrazaViva-1.5-linux-x86_64.tar.gz
-cd TrazaViva-1.5-linux-x86_64
+tar xzf TrazaViva-1.6-linux-x86_64.tar.gz
+cd TrazaViva-1.6-linux-x86_64
 ./instalar.sh
 ```
 

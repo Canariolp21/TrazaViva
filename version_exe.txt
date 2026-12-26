@@ -1,13 +1,13 @@
 # Propiedades de TrazaViva.exe en Windows. Cambiar a la vez que VERSION en trazaviva/__init__.py.
 VSVersionInfo(
-    ffi=FixedFileInfo(filevers=(1, 5, 0, 0), prodvers=(1, 5, 0, 0)),
+    ffi=FixedFileInfo(filevers=(1, 6, 0, 0), prodvers=(1, 6, 0, 0)),
     kids=[
         StringFileInfo([StringTable("0C0A04B0", [
             StringStruct("FileDescription", "TrazaViva, lector de ficheros en tiempo real"),
-            StringStruct("FileVersion", "1.5"),
+            StringStruct("FileVersion", "1.6"),
             StringStruct("OriginalFilename", "TrazaViva.exe"),
             StringStruct("ProductName", "TrazaViva"),
-            StringStruct("ProductVersion", "1.5"),
+            StringStruct("ProductVersion", "1.6"),
         ])]),
         VarFileInfo([VarStruct("Translation", [0x0C0A, 1200])]),
     ],
