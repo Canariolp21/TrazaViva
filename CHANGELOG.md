@@ -6,7 +6,7 @@ Changes in each version of TrazaViva, newest first.
 
 ## 1.6 (2026-12-26)
 
-- **More refresh rates**: 0.25, 0.75, 2.5, 3.5 and 4.5 seconds are new. With the ones there already were, you can now choose automatic, 0.25, 0.5, 0.75 or 1 second, and from there up to 5 in steps of half a second. It still starts at 1 second.
+- **More refresh rates**: 0.25, 0.75, 2.5, 3.5 and 4.5 seconds are new. With the ones there already were, you can now choose automatic, 0.25, 0.5, 0.75 or 1 second, and from there up to 5 in steps of half a second. It still starts at 1 second. The list now opens upwards, inside the window.
 - **Clearer notice for large files**: when a file is over 300 MB, the bar at the bottom now says that the last 300 MB and whatever arrives are shown. These files already worked the same way; the old notice was confusing.
 - README and manual updated.
 
@@ -43,7 +43,7 @@ Cambios de cada versión de TrazaViva, de la más reciente a la más antigua.
 
 ## Versión 1.6 (26-12-2026)
 
-- **Más tiempos de refresco**: son nuevos 0,25, 0,75, 2,5, 3,5 y 4,5 segundos. Con los que ya había, puedes elegir automático, 0,25, 0,5, 0,75 o 1 segundo, y desde ahí hasta 5 de medio en medio segundo. Sigue empezando en 1 segundo.
+- **Más tiempos de refresco**: son nuevos 0,25, 0,75, 2,5, 3,5 y 4,5 segundos. Con los que ya había, puedes elegir automático, 0,25, 0,5, 0,75 o 1 segundo, y desde ahí hasta 5 de medio en medio segundo. Sigue empezando en 1 segundo. La lista se abre ahora hacia arriba, dentro de la ventana.
 - **Aviso más claro con los ficheros grandes**: cuando un fichero pasa de 300 MB, el pie de la ventana dice ahora que se muestran los últimos 300 MB y lo que vaya llegando. Estos ficheros ya funcionaban igual; el aviso anterior se prestaba a confusión.
 - README y manual actualizados.
 
@@ -80,7 +80,7 @@ Alterações de cada versão do TrazaViva, da mais recente para a mais antiga.
 
 ## Versão 1.6 (26-12-2026)
 
-- **Mais tempos de atualização**: são novos 0,25, 0,75, 2,5, 3,5 e 4,5 segundos. Com os que já havia, pode escolher automática, 0,25, 0,5, 0,75 ou 1 segundo, e daí até 5 de meio em meio segundo. Continua a começar em 1 segundo.
+- **Mais tempos de atualização**: são novos 0,25, 0,75, 2,5, 3,5 e 4,5 segundos. Com os que já havia, pode escolher automática, 0,25, 0,5, 0,75 ou 1 segundo, e daí até 5 de meio em meio segundo. Continua a começar em 1 segundo. A lista abre-se agora para cima, dentro da janela.
 - **Aviso mais claro com os ficheiros grandes**: quando um ficheiro passa de 300 MB, o rodapé da janela diz agora que se mostram os últimos 300 MB e o que for chegando. Estes ficheiros já funcionavam da mesma forma; o aviso anterior prestava-se a confusão.
 - README e manual atualizados.
 

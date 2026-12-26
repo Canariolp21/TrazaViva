@@ -5,7 +5,7 @@ import os
 import time
 from pathlib import Path
 
-from PySide6.QtCore import QEvent, Qt, QTimer
+from PySide6.QtCore import QEvent, QPoint, Qt, QTimer
 from PySide6.QtGui import QKeySequence, QShortcut
 from PySide6.QtWidgets import (QApplication, QComboBox, QFileDialog, QFrame, QHBoxLayout, QHeaderView, QLabel, QLineEdit,
                                QMainWindow, QMenu, QMessageBox, QPlainTextEdit, QPushButton, QSizePolicy, QStackedWidget,
@@ -47,8 +47,29 @@ class Pestanas(QTabBar):
         return self.count() > 1 and sum(self.tabRect(i).width() for i in range(self.count())) > self.width()
 
 
-def desplegable(opciones, valor, nombre, accion):
-    c = QComboBox(accessibleName=nombre, toolTip=nombre)
+class DesplegableArriba(QComboBox):
+    """La lista se abre por encima y no se sale de la ventana: es para el pie, donde debajo no hay sitio."""
+
+    def __init__(self, **k):
+        super().__init__(**k)
+        self.view().window().installEventFilter(self)
+
+    def showPopup(self):
+        animada = QApplication.isEffectEnabled(Qt.UIEffect.UI_AnimateCombo)
+        QApplication.setEffectEnabled(Qt.UIEffect.UI_AnimateCombo, False)  # la animaría en su sitio de siempre
+        super().showPopup()
+        QApplication.setEffectEnabled(Qt.UIEffect.UI_AnimateCombo, animada)
+
+    def eventFilter(self, lista, e):
+        if e.type() == QEvent.Type.Show:  # llega antes de que la lista se vea
+            alto = min(lista.height(), self.mapTo(self.window(), QPoint(0, 0)).y())
+            esquina = self.mapToGlobal(QPoint(0, 0))
+            lista.setGeometry(esquina.x(), esquina.y() - alto, lista.width(), alto)
+        return super().eventFilter(lista, e)
+
+
+def desplegable(opciones, valor, nombre, accion, clase=QComboBox):
+    c = clase(accessibleName=nombre, toolTip=nombre)
     c.setMaxVisibleItems(len(opciones))  # la lista entera, sin desplazarla
     for dato, texto in opciones:
         c.addItem(t(texto), dato)
@@ -215,7 +236,8 @@ class Ventana(QMainWindow):
         self.vaciar.setToolTip(t("Quitar de la pestaña lo recibido hasta ahora"))
         self.boton_guardar = boton(t("Guardar"), self.guardar)
         self.boton_guardar.setToolTip(t("Guardar esta pestaña en un fichero (Ctrl+S)"))
-        self.refresco = desplegable(REFRESCOS, 1000, t("Cada cuánto se lee este fichero"), self.poner_refresco)
+        self.refresco = desplegable(REFRESCOS, 1000, t("Cada cuánto se lee este fichero"), self.poner_refresco,
+                                    DesplegableArriba)
         self.estado = QLabel()
         self.estado.setProperty("tenue", True)
         self.estado.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
