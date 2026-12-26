@@ -3,11 +3,16 @@ import codecs
 import os
 import sys
 import threading
+import time
 
 from PySide6.QtCore import QThread, Signal
 
+from .documento import BLOQUE, comprimir, comprimir_bloques
+
 TROZO = 1024 * 1024
-MAXIMO = 300 * 1024 * 1024  # de un fichero mayor solo se lee el final
+ENTERO = 500 * TROZO        # hasta este tamaño, un fichero se lee entero
+FINAL = 100 * TROZO         # de uno mayor se empieza por el final, y lo anterior se lee al subir
+LINEA = 64 * TROZO          # una línea más larga puede quedar partida
 AUTOMATICO = 100            # ms entre lecturas en «Automático»
 
 
@@ -42,29 +47,47 @@ def codificacion(muestra):
 
 
 class Seguimiento:
-    """Lectura incremental, sin hilos: cada paso() devuelve lo que se ha escrito desde el anterior."""
+    """Lectura incremental, sin hilos: cada paso() devuelve lo que se ha escrito desde el anterior.
 
-    def __init__(self, ruta, maximo=MAXIMO):
-        self.ruta, self.maximo = ruta, maximo
+    De un fichero muy grande lee solo el final. Lo anterior, hasta el byte `inicio`, se va leyendo
+    hacia atrás con previo(), y contar() cuenta sus líneas sin guardarlas."""
+
+    def __init__(self, ruta, entero=None, final=None):
+        self.ruta = ruta
+        self.entero, self.final = entero or ENTERO, final or FINAL
         self.id = None
         self.pos = 0
         self.cola = ""
+        self.nombre = "utf-8"
         self.descodificador = None
-        self.recortado = False
+        self.corte = self.inicio = 0    # desde dónde se empezó a leer y desde dónde está leído ya
+        self.contado = self.saltos = 0  # hasta dónde se han contado los saltos de línea y cuántos hay
 
-    def _empezar(self, f, tamano):
+    def _empezar(self, f, tamano, nuevo):
         muestra = f.read(65536)
-        nombre = codificacion(muestra)
+        self.nombre = codificacion(muestra)
         self.pos = 0
-        self.saltar = False
-        if tamano > self.maximo:
-            self.recortado = self.saltar = True
-            self.pos = (tamano - self.maximo) // 2 * 2
-            if nombre == "utf-16":
-                nombre = "utf-16-be" if muestra.startswith(codecs.BOM_UTF16_BE) else "utf-16-le"
         # Un fichero ASCII puede recibir más tarde texto que no sea UTF-8.
-        self.dudoso = nombre == "utf-8" and muestra.isascii()
-        self.descodificador = codecs.getincrementaldecoder(nombre)("replace")
+        self.dudoso = self.nombre == "utf-8" and muestra.isascii()
+        if tamano > self.entero and not nuevo:
+            if self.nombre == "utf-16":
+                self.nombre = "utf-16-be" if muestra.startswith(codecs.BOM_UTF16_BE) else "utf-16-le"
+            self.pos = (tamano - self.final) // 2 * 2
+            f.seek(self.pos)
+            self.pos = self.corte = self.inicio = self.pos + max(0, self._tras_salto(f.read(LINEA)))
+        self.descodificador = codecs.getincrementaldecoder(self.nombre)("replace")
+
+    def _tras_salto(self, datos):
+        """Dónde empieza la primera línea completa; -1 si no hay ninguna."""
+        if not self.nombre.startswith("utf-16"):
+            return datos.find(b"\n") + 1 or -1
+        salto = "\n".encode(self.nombre)
+        i = datos.find(salto)
+        while i % 2:  # -1 también es impar: no hay más
+            if i < 0:
+                return -1
+            i = datos.find(salto, i + 1)
+        return i + 2
 
     def paso(self):
         """(líneas completas, línea a medias, tamaño, si queda más por leer, si el fichero ha empezado de nuevo)"""
@@ -73,14 +96,16 @@ class Seguimiento:
             quien = (e.st_dev, e.st_ino)
             nuevo = self.id is not None and (quien != self.id or e.st_size < self.pos)
             lineas = []
-            if nuevo and self.cola:
-                lineas.append(self.cola)
-                self.cola = ""
+            if nuevo:
+                self.inicio = 0  # lo anterior estaba en el fichero que ya no está
+                if self.cola:
+                    lineas.append(self.cola)
+                    self.cola = ""
             if nuevo or self.descodificador is None:
                 if e.st_size == 0:
                     self.id, self.pos, self.descodificador = quien, 0, None
                     return lineas, "", 0, False, nuevo
-                self._empezar(f, e.st_size)
+                self._empezar(f, e.st_size, nuevo)
             self.id = quien
             if self.pos == e.st_size and not lineas:
                 return [], self.cola.rstrip("\r"), e.st_size, False, nuevo
@@ -89,18 +114,61 @@ class Seguimiento:
         self.pos += len(datos)
         if self.dudoso and not datos.isascii():
             self.dudoso = False
-            self.descodificador = codecs.getincrementaldecoder(codificacion(datos))("replace")
+            self.nombre = codificacion(datos)
+            self.descodificador = codecs.getincrementaldecoder(self.nombre)("replace")
         partes = (self.cola + self.descodificador.decode(datos)).split("\n")
         self.cola = partes.pop()
-        if self.saltar and partes:
-            partes.pop(0)  # la primera línea está cortada
-            self.saltar = False
         lineas += [p[:-1] if p.endswith("\r") else p for p in partes]
         return lineas, self.cola.rstrip("\r"), e.st_size, self.pos < e.st_size, nuevo
+
+    def _trozo(self, desde, cuanto):
+        """Un trozo de la parte anterior; None si en esa ruta ya hay otro fichero."""
+        with abrir(self.ruta) as f:
+            e = os.fstat(f.fileno())
+            if (e.st_dev, e.st_ino) != self.id or e.st_size < self.corte:
+                return None
+            f.seek(desde)
+            return f.read(cuanto)
+
+    def previo(self):
+        """Las líneas que van justo antes de lo ya leído; None si ya no se pueden leer."""
+        cuanto = TROZO
+        while True:
+            desde = max(0, self.inicio - cuanto) // 2 * 2
+            datos = self._trozo(desde, self.inicio - desde)
+            if datos is None:
+                return None
+            salta = self._tras_salto(datos) if desde else 0
+            if 0 <= salta < len(datos):
+                break
+            if cuanto >= LINEA:  # una línea descomunal: se parte
+                salta = 0
+                break
+            cuanto *= 4
+        datos = datos[salta:]
+        nombre = codificacion(datos) if self.dudoso and not datos.isascii() else self.nombre
+        texto = datos.decode(nombre, "replace")
+        self.inicio = desde + salta
+        if self.inicio == 0:
+            texto = texto.removeprefix("\ufeff")
+        return [p[:-1] if p.endswith("\r") else p for p in texto.removesuffix("\n").split("\n")]
+
+    def contar(self):
+        """Cuenta otro trozo de la parte anterior; None si ya no se puede leer."""
+        datos = self._trozo(self.contado, min(4 * TROZO, self.corte - self.contado))
+        if datos is None:
+            return None
+        self.saltos += (datos.decode(self.nombre, "replace").count("\n") if self.nombre.startswith("utf-16")
+                        else datos.count(b"\n"))
+        self.contado += len(datos)
+        return self.saltos
 
 
 class Lector(QThread):
     leido = Signal(list, str, float)
+    previo = Signal(list, int, float, bool)  # bloques de líneas anteriores, cuántas líneas, bytes sin leer aún, si sigue
+    contadas = Signal(float)                 # líneas que hay antes de la primera que se leyó
+    perdido = Signal()                       # lo anterior ya no se puede leer
     fallo = Signal(str)     # vacío = vuelve a estar disponible
     rotado = Signal()
 
@@ -111,6 +179,9 @@ class Lector(QThread):
         self.pausado = False
         self.oculto = False     # en otra pestaña basta con leer una vez por segundo
         self._fin = False
+        self._faltan = 0        # trozos anteriores que se han pedido
+        self._cerrojo = threading.Lock()
+        self._resto = []        # líneas anteriores leídas que no llenan un bloque
         self._despertar = threading.Event()
         self._hueco = threading.Semaphore(2)  # trozos leídos que la ventana aún no ha recogido
 
@@ -123,6 +194,12 @@ class Lector(QThread):
             self.oculto = oculto
         self._despertar.set()
 
+    def pedir_previo(self, trozos):
+        """Lee hacia atrás otros tantos trozos; 0 para dejarlo."""
+        with self._cerrojo:
+            self._faltan = trozos
+        self._despertar.set()
+
     def recogido(self):
         self._hueco.release()
 
@@ -132,16 +209,17 @@ class Lector(QThread):
         self._despertar.set()
 
     def run(self):
-        fallando, tamano, cola = False, -1, ""
+        fallando, tamano, cola, mas, toca = False, -1, "", False, 0.0
         while not self._fin:
-            mas = False
-            if not self.pausado:
+            if not self.pausado and (mas or time.monotonic() >= toca):
+                mas = False
                 try:
                     lineas, parcial, n, mas, nuevo = self.seguimiento.paso()
                     if fallando:
                         fallando = False
                         self.fallo.emit("")
                     if nuevo:
+                        self._faltan, self._resto = 0, []
                         self.rotado.emit()
                     if lineas or parcial != cola or n != tamano:
                         self._hueco.acquire()
@@ -152,7 +230,53 @@ class Lector(QThread):
                     if not fallando:
                         fallando = True
                         self.fallo.emit(str(e))
-            if not mas:
-                espera = max(self.cada or AUTOMATICO, 1000 if self.oculto else 0) / 1000
-                self._despertar.wait(None if self.pausado else espera)
+                toca = time.monotonic() + max(self.cada or AUTOMATICO, 1000 if self.oculto else 0) / 1000
+            if mas and not self.pausado or self._atras():
+                continue
+            if self._despertar.wait(None if self.pausado else max(0, toca - time.monotonic())):
                 self._despertar.clear()
+                toca = 0.0
+
+    def _atras(self):
+        """Un poco de la parte anterior de un fichero grande: lo que se haya pedido y, si no, el recuento de líneas."""
+        s = self.seguimiento
+        if not s.inicio or not (self._faltan or s.contado < s.corte):
+            return False
+        try:
+            if self._faltan:
+                lineas = s.previo()
+                if lineas is not None:
+                    self._entregar(lineas)
+            else:
+                lineas = s.contar()
+                if s.contado == s.corte:
+                    self.contadas.emit(lineas)
+            if lineas is None:
+                s.inicio, self._faltan = 0, 0
+                self.perdido.emit()
+            return True
+        except OSError:  # paso() ya avisa de que no está disponible; se podrá volver a pedir
+            if self._faltan:
+                self._faltan = 0
+                self._hueco.acquire()
+                self.previo.emit([], 0, s.inicio, False)
+            return False
+
+    def _entregar(self, lineas):
+        """Pasa a la ventana bloques completos ya comprimidos, para que ella apenas trabaje."""
+        s = self.seguimiento
+        self._resto = lineas + self._resto
+        sobran = len(self._resto) % BLOQUE if s.inicio else 0
+        listas = self._resto[sobran:]
+        corto = len(listas) % BLOQUE  # solo puede ser corto el primer bloque del fichero
+        del self._resto[sobran:]
+        bloques = [comprimir(listas[:corto])] if corto else []
+        bloques += comprimir_bloques(listas[corto:])
+        with self._cerrojo:
+            if not s.inicio:
+                self._faltan = 0
+            elif listas:
+                self._faltan = max(0, self._faltan - 1)
+            sigue = self._faltan > 0
+        self._hueco.acquire()
+        self.previo.emit(bloques, len(listas), s.inicio, sigue)

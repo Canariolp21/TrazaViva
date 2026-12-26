@@ -27,6 +27,7 @@ ICONOS = {
     "cerrar": f'<g {_LINEA}><path d="M5 5l8 8M13 5l-8 8"/></g>',
     "pausa": f'<g {_LINEA}><path d="M6.5 4v10M11.5 4v10"/></g>',
     "sigue": '<path d="M5.5 3.5v11l9-5.5z" fill="{c}"/>',
+    "filtro": f'<g {_LINEA}><path d="M2.5 3.5h13l-5 6v5l-3 1.5v-6.5z"/></g>',
     "reglas": '<rect x="2" y="3" width="14" height="3.4" fill="#e0b400"/><rect x="2" y="7.4" width="14" height="3.4" fill="#4fc08d"/><rect x="2" y="11.8" width="14" height="3.4" fill="#6ba3f5"/>',
 }
 
@@ -87,6 +88,8 @@ QToolTip { background: %(control)s; color: %(tinta)s; border: 1px solid %(linea)
 #franja { background: %(franja)s; }
 #pie, #marcas { background: %(suave)s; border-top: 1px solid %(linea)s; }
 #pie { background: %(franja)s; }
+#titulo_filtro { background: %(suave)s; border-top: 1px solid %(linea)s; border-bottom: 1px solid %(linea)s; }
+QSplitter::handle { background: %(linea)s; }
 #detalle { background: %(suave)s; border-top: 1px solid %(linea)s; }
 QPushButton, QToolButton, QComboBox { background: %(control)s; border: 1px solid %(linea)s; border-radius: 4px; padding: 5px 12px; color: %(tinta)s; }
 QToolButton { padding: 5px 7px; }

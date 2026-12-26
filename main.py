@@ -19,6 +19,17 @@ def apuntar_fallo(tipo, valor, traza):
         sys.__excepthook__(tipo, valor, traza)
 
 
+def cerrar_ventana_de_carga():
+    """La que enseña el .exe de Windows mientras se descomprime (ver exe.spec)."""
+    if "_PYI_SPLASH_IPC" not in os.environ:  # sin empaquetar o en Linux no la hay
+        return
+    try:
+        import pyi_splash
+        pyi_splash.close()
+    except (ImportError, RuntimeError, OSError):  # ya cerrada
+        pass
+
+
 def main():
     if sys.platform == "win32":  # icono propio en la barra de tareas
         import ctypes
@@ -45,6 +56,8 @@ def main():
     registro.arranque(f"TrazaViva {VERSION}")
     ventana = Ventana(ajustes)
     ventana.showMaximized()
+    app.processEvents()  # que ya se vea la principal al quitar la de carga
+    cerrar_ventana_de_carga()
     ventana.abrir_rutas([a for a in sys.argv[1:] if not a.startswith("--")])
     if "--comprobar" in sys.argv:  # abre, carga frida si hace falta y se cierra
         if HAY_ODBC:

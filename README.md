@@ -58,6 +58,11 @@ A desktop program for viewing text files that another program is writing to, suc
   <br><sub>A live log, with a search in yellow and three colour rules.</sub>
 </p>
 
+<p align="center">
+  <img src="docs/img/en/08_filtro.png" alt="Filter panel below the log" width="85%">
+  <br><sub><b>Filter:</b> the whole log above; below, only the lines you are looking for.</sub>
+</p>
+
 <table>
   <tr>
     <td width="50%"><img src="docs/img/en/02_odbc.png" alt="Following ODBC"><br><sub><b>Live ODBC:</b> each query with its time, parameters and rows. Slow and repeated ones are marked.</sub></td>
@@ -81,9 +86,11 @@ A desktop program for viewing text files that another program is writing to, suc
 - **Several files in tabs.** If lines arrive in a tab you are not looking at, it tells you how many.
 - **Refresh at your own pace** for each file: automatic, or every 0.25 to 5 seconds. And a button to pause and resume.
 - **Copes with file changes.** If the log is emptied or starts again under the same name, it keeps reading, without locking out the program that writes it.
-- **Search** with plain text or regular expressions, ignoring upper and lower case. It includes [help with examples](docs/img/en/06_expresiones.png) you can apply with one click.
+- **Search** with plain text or regular expressions, ignoring upper and lower case. It includes [help with examples](docs/img/en/06_expresiones.png) of dates, emails, HTTP codes, network packets, SQL and much more, which you can apply with one click. The [manual](Manual_TrazaViva_EN.pdf) explains them all.
+- **Filter panel** below the log, with only the lines that match the search, live.
 - **Colour rules** that are remembered and apply to every tab, each with its own count.
 - **Live ODBC (Windows only):** connections, queries, parameters, rows, times and errors.
+- **Files of any size.** Very large ones open right away at the end, and the earlier part loads as you scroll up, with its real line numbers.
 - **Light.** It keeps the lines compressed in memory.
 - **English, Spanish and Portuguese**, with light and dark themes.
 
@@ -101,20 +108,20 @@ A desktop program for viewing text files that another program is writing to, suc
 
 ### Linux: the ready-made program (recommended)
 
-1. Download `TrazaViva-1.6-x86_64.AppImage` from [Releases](../../releases/latest).
+1. Download `TrazaViva-1.7-x86_64.AppImage` from [Releases](../../releases/latest).
 2. Allow it to run and open it:
    ```sh
-   chmod +x TrazaViva-1.6-x86_64.AppImage
-   ./TrazaViva-1.6-x86_64.AppImage
+   chmod +x TrazaViva-1.7-x86_64.AppImage
+   ./TrazaViva-1.7-x86_64.AppImage
    ```
 
 It is a single file and needs no installation. You can also allow it to run from its **Properties → Permissions** and open it with a double-click. If it says that FUSE is missing, install the `fuse3` package or open it with `--appimage-extract-and-run`.
 
-**To have it in the applications menu**, download `TrazaViva-1.6-linux-x86_64.tar.gz` instead and install it for your user, no `sudo` needed:
+**To have it in the applications menu**, download `TrazaViva-1.7-linux-x86_64.tar.gz` instead and install it for your user, no `sudo` needed:
 
 ```sh
-tar xzf TrazaViva-1.6-linux-x86_64.tar.gz
-cd TrazaViva-1.6-linux-x86_64
+tar xzf TrazaViva-1.7-linux-x86_64.tar.gz
+cd TrazaViva-1.7-linux-x86_64
 ./instalar.sh
 ```
 
@@ -169,7 +176,7 @@ If you only want to read files, do not click **ODBC**: TrazaViva does not attach
 
 - For **64-bit Windows** (tested on Windows 11) and **x86_64 Linux** with a desktop and glibc 2.34 or later (tested on Ubuntu 22.04 and 24.04).
 - Following ODBC is only available on Windows.
-- Large files work too. If a file is over 300 MB, TrazaViva opens the last 300 MB, which is the most recent part, and keeps showing everything that arrives live. What came before is not shown or searched, so as not to use too much memory. Your file is not modified.
+- It opens files of any size. Up to 500 MB they open in full; larger ones open at the end, and the earlier part loads by itself as you scroll up. The search covers what is loaded: a notice says so, and **Search the earlier part too** extends it to the whole file, which uses more memory. Your file is not modified.
 - It reads text in UTF-8, UTF-16 (with its byte order mark) and Windows-1252.
 - In ODBC you only see what happens after you connect, not what came before.
 
@@ -236,10 +243,12 @@ trazaviva/
   odbc.py, llamadas.py         ODBC tracking
   ajustes.py, registro.py,
   textos.py                    preferences, own log and languages
+  ejemplos.py                  examples for the help with regular expressions
 recursos/
   agente.js, agente.c          what is loaded into the followed application
   textos.json                  translations
 exe.spec, version_exe.txt      recipe of the executable and properties of the .exe
+imagen_carga.py                picture of the loading window (Windows)
 instalador_linux/              installer and LEEME (readme) of the Linux version
 pruebas/                       automated tests
 ejemplo/                       made-up application for trying ODBC
@@ -265,6 +274,7 @@ TrazaViva builds on these open-source projects. Thank you to their authors!
 | [PySide6 / Qt](https://doc.qt.io/qtforpython-6/) | interface | LGPL-3.0 |
 | [Frida](https://frida.re) | ODBC tracking (Windows only) | wxWindows 3.1 |
 | [PyInstaller](https://pyinstaller.org/) | building the executables | GPL-2.0 with exception |
+| [Tcl/Tk](https://www.tcl-lang.org/) | loading window of the Windows `.exe` | Tcl/Tk |
 
 Details of each licence in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 

@@ -11,6 +11,7 @@ from .textos import numero, t
 
 MARGEN = 12
 FRANJA = 9  # ancho de las marcas junto a la barra
+CERCA = 1000  # líneas: al subir y quedar menos por encima, se carga lo anterior
 
 
 def fuente(puntos):
@@ -43,7 +44,7 @@ class Vista(QAbstractScrollArea):
         self.final.clicked.connect(self.ir_al_final)
         self.final.hide()
         self._ajustando = False
-        self._ancla = None
+        self._seleccionando = False
         self._pulsado = None
         self.poner_letra(ventana.aj.letra)
         self.verticalScrollBar().valueChanged.connect(self._movida)
@@ -69,9 +70,14 @@ class Vista(QAbstractScrollArea):
     def filas(self):
         return max(1, (self.viewport().height() - self.cabecera()) // self.rh)
 
+    def cifras(self):
+        return len(str(max(1000, self.doc.total_lineas() if self.doc else 0)))
+
+    def numero_linea(self, i):
+        return self.doc.numero_linea(i)
+
     def canal(self):
-        n = len(str(max(1000, len(self.doc.lineas) if self.doc else 0)))
-        return MARGEN + n * self.cw + (13 * self.cw if self.doc and self.doc.odbc else 0) + MARGEN
+        return MARGEN + self.cifras() * self.cw + (13 * self.cw if self.doc and self.doc.odbc else 0) + MARGEN
 
     def refrescar(self):
         if not self.doc:
@@ -106,6 +112,8 @@ class Vista(QAbstractScrollArea):
         self.doc.seguir = valor >= self.verticalScrollBar().maximum()
         self.refrescar()
         self.desplazada.emit()
+        if valor < CERCA and self.doc is self.v.doc:  # en el panel de filtro, no
+            self.v.cargar_previo()
 
     def ir_al_final(self):
         self.doc.seguir = True
@@ -149,8 +157,7 @@ class Vista(QAbstractScrollArea):
                 p.fillRect(QRectF(0, y, ancho - FRANJA, self.rh), QColor(fondo))
             tinta = tinta_sobre(regla["color"]) if regla else c["tinta"]
             p.setPen(QColor(tinta if regla else c["tenue"]))
-            n = str(i + 1)
-            cifras = len(str(max(1000, len(d.lineas))))
+            n, cifras = str(self.numero_linea(i) or ""), self.cifras()
             p.drawText(QPoint(round(MARGEN + (cifras - len(n)) * self.cw), round(y + self.base)), n)
             if d.odbc:
                 self._marcas_odbc(p, d.llamadas[i], MARGEN + (cifras + 1) * self.cw, y)
@@ -255,24 +262,26 @@ class Vista(QAbstractScrollArea):
         else:
             self.doc.seleccion = (pos, pos)
         self._pulsado = e.position()
-        self._ancla = self.doc.seleccion[0]
+        self._seleccionando = True
         self.viewport().update()
 
     def mouseMoveEvent(self, e):
-        if self._ancla is None or not self.doc.lineas:
+        if not self._seleccionando or not self.doc.seleccion or not self.doc.lineas:
             return
-        self.doc.seleccion = (self._ancla, self._posicion(e.position()))
+        self.doc.seleccion = (self.doc.seleccion[0], self._posicion(e.position()))
         if self.doc.seleccion[0] != self.doc.seleccion[1]:
-            self.doc.seguir = False  # que no se mueva el texto mientras se selecciona
+            if self.doc.seguir:
+                self.doc.seguir = False  # que no se mueva el texto mientras se selecciona
+                self.desplazada.emit()
         y, barra = e.position().y(), self.verticalScrollBar()
         if y < self.cabecera() or y > self.viewport().height():
             barra.setValue(barra.value() + (1 if y > 0 else -1) * 2)
         self.viewport().update()
 
     def mouseReleaseEvent(self, e):
-        if self._ancla is None:
+        if not self._seleccionando:
             return
-        self._ancla = None
+        self._seleccionando = False
         if self.doc.odbc and self.doc.lineas and (e.position() - self._pulsado).manhattanLength() < 5:
             self.elegida.emit(self._posicion(e.position())[0])
 
@@ -334,3 +343,50 @@ class Vista(QAbstractScrollArea):
 
     def scrollContentsBy(self, _dx, _dy):
         self.viewport().update()
+
+
+class VistaFiltro(Vista):
+    """El panel de filtro: las líneas que cumplen, con el número que tienen en el fichero."""
+
+    def __init__(self, ventana):
+        super().__init__(ventana)
+        self.setAccessibleName(t("Líneas filtradas"))
+
+    def cifras(self):
+        return len(str(max(1000, self.doc.doc.total_lineas() if self.doc else 0)))
+
+    def numero_linea(self, i):
+        return self.doc.doc.numero_linea(self.doc.numeros()[i])
+
+    def refrescar(self):
+        if self.doc:
+            self.doc.recolocar()
+        super().refrescar()
+
+    def paintEvent(self, e):
+        if self.doc and self.doc.descolocado():  # han llegado coincidencias por delante desde el último repaso
+            self.refrescar()
+        super().paintEvent(e)
+
+    def _franja(self, p, reglas):
+        pass  # aquí todas las líneas son coincidencias
+
+    def mouseReleaseEvent(self, e):
+        if not self._seleccionando:
+            return
+        self._seleccionando = False
+        if self.doc.lineas and (e.position() - self._pulsado).manhattanLength() < 5:
+            i = self._posicion(e.position())[0]
+            self.elegida.emit(self.doc.numeros()[i])
+
+    def keyPressEvent(self, e):
+        d = self.doc
+        if d and d.lineas and e.key() in (Qt.Key.Key_Up, Qt.Key.Key_Down):
+            baja = e.key() == Qt.Key.Key_Down
+            i = (0 if baja else len(d.lineas) - 1) if d.actual is None else d.actual + (1 if baja else -1)
+            i = max(0, min(len(d.lineas) - 1, i))
+            if not d.arriba <= i < d.arriba + self.filas():
+                d.seguir, d.arriba = False, max(0, i - self.filas() // 2)
+            self.elegida.emit(d.numeros()[i])
+        else:
+            super().keyPressEvent(e)

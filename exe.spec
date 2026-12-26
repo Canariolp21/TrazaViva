@@ -1,9 +1,11 @@
 # Receta de PyInstaller; la usan generar_exe.bat y generar_linux.sh. Con EXE_CARPETA=1 crea una carpeta en vez de un solo archivo.
 import os
 import re
+import subprocess
 import sys
 
 from PyInstaller.utils.hooks import collect_all
+from PyInstaller.utils.hooks.tcl_tk import tcltk_info
 
 WINDOWS = sys.platform == "win32"
 # PyInstaller incluye estas partes de Qt, que TrazaViva no usa: PDF, red, QML, teclado en pantalla, 3D e idiomas que no tiene.
@@ -39,7 +41,14 @@ pyz = PYZ(a.pure)
 opciones = dict(name="TrazaViva", console=False)
 if WINDOWS:
     opciones.update(icon="recursos/trazaviva.ico", version="version_exe.txt")
+# Ventana de carga: sale antes de que el .exe se descomprima, y main.py la cierra. Necesita Tcl/Tk, que viene con Python en Windows.
+carga, carga_binarios = [], []
+if WINDOWS and tcltk_info.available:
+    imagen = os.path.join(SPECPATH, "build", "carga.png")
+    subprocess.run([sys.executable, os.path.join(SPECPATH, "imagen_carga.py"), imagen], check=True)
+    carga = Splash(imagen, binaries=a.binaries, datas=a.datas, always_on_top=False, center="active")
+    carga_binarios = carga.binaries
 if os.environ.get("EXE_CARPETA"):
-    COLLECT(EXE(pyz, a.scripts, exclude_binaries=True, **opciones), a.binaries, a.datas, name="TrazaViva")
+    COLLECT(EXE(pyz, a.scripts, carga, exclude_binaries=True, **opciones), carga_binarios, a.binaries, a.datas, name="TrazaViva")
 else:
-    EXE(pyz, a.scripts, a.binaries, a.datas, **opciones)
+    EXE(pyz, a.scripts, carga, carga_binarios, a.binaries, a.datas, **opciones)

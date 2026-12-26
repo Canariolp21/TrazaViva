@@ -1,36 +1,49 @@
 """Ventana principal."""
 import bisect
+import ctypes
 import gc
 import os
+import sys
 import time
 from pathlib import Path
 
 from PySide6.QtCore import QEvent, QPoint, Qt, QTimer
 from PySide6.QtGui import QKeySequence, QShortcut
 from PySide6.QtWidgets import (QApplication, QComboBox, QFileDialog, QFrame, QHBoxLayout, QHeaderView, QLabel, QLineEdit,
-                               QMainWindow, QMenu, QMessageBox, QPlainTextEdit, QPushButton, QSizePolicy, QStackedWidget,
+                               QMainWindow, QMenu, QMessageBox, QPlainTextEdit, QPushButton, QSizePolicy, QSplitter, QStackedWidget,
                                QTableWidget, QTableWidgetItem, QTabBar, QToolButton, QVBoxLayout, QWidget)
 
 from . import HAY_ODBC, VERSION, registro
 from .dialogos import (DialogoAyuda, DialogoDiagnostico, DialogoGuardar, DialogoODBC, DialogoReglas, boton,
                        etiqueta, fila)
-from .documento import Documento, cabecera_odbc, compilar, encaja, filas_de
+from .documento import Documento, Filtrado, cabecera_odbc, compilar, encaja, filas_de
 from .estilo import aplicar, icono, icono_app, tinta_sobre, traducir_qt
 from .lector import AUTOMATICO, Lector
 from .odbc import SeguidorODBC
 from .textos import IDIOMAS, contar, idioma, numero, poner_idioma, segundos, t, tamano
-from .vista import Vista
+from .vista import Vista, VistaFiltro
 
 REFRESCOS = [(0, "Automático"), (250, "0,25 segundos"), (500, "0,5 segundos"), (750, "0,75 segundos"),
              (1000, "1 segundo"), (1500, "1,5 segundos"), (2000, "2 segundos"), (2500, "2,5 segundos"),
              (3000, "3 segundos"), (3500, "3,5 segundos"), (4000, "4 segundos"), (4500, "4,5 segundos"),
              (5000, "5 segundos")]
+PREVIOS = 8  # trozos de 1 MB que se cargan cada vez que se sube hasta arriba
 LENTAS = [(0, "No marcar"), (50, "desde 0,05 s"), (100, "desde 0,1 s"), (250, "desde 0,25 s"), (500, "desde 0,5 s"),
           (1000, "desde 1 s"), (2000, "desde 2 s"), (5000, "desde 5 s")]
 REPETIDAS = [(0, "No marcar"), (3, "desde 3 seguidas"), (5, "desde 5 seguidas"), (10, "desde 10 seguidas"),
              (20, "desde 20 seguidas"), (50, "desde 50 seguidas")]
 
 TITULO = f"TrazaViva {VERSION}"
+
+
+def soltar_memoria():
+    """Devuelve ya al sistema la memoria de una pestaña cerrada."""
+    gc.collect()
+    if sys.platform == "linux":  # Windows lo hace solo
+        try:
+            ctypes.CDLL(None).malloc_trim(0)
+        except (OSError, AttributeError):
+            pass
 
 
 class Pestanas(QTabBar):
@@ -94,6 +107,13 @@ class Ventana(QMainWindow):
         self.ayuda = None
         self.sueltas = {}  # Diagnóstico: no bloquea la ventana principal
         self.al_dia = True
+        self.reparto = None     # alturas de la traza y del panel de filtro
+        self.filtro_pintado = 0.0
+        self.contado = (None, 0.0, False)  # qué recuento se enseña, desde cuándo y si pone «Buscando…»
+        # Al abrir un fichero llegan muchos trozos seguidos: se repinta como mucho diez veces por segundo.
+        self.repintado = 0.0
+        self.repintar = QTimer(self, singleShot=True, interval=100, timeout=self.repinta)
+        self.recontar = QTimer(self, singleShot=True, timeout=self.pintar)
         # Las búsquedas largas avanzan a trozos de pocos milisegundos entre un repintado y otro.
         self.seguido = QTimer(self, singleShot=True, interval=5, timeout=self.seguir_buscando)
         self.construir()
@@ -106,11 +126,16 @@ class Ventana(QMainWindow):
 
     # --- construcción: se repite entera al cambiar de idioma o de tema ---
     def construir(self):
+        self.setUpdatesEnabled(False)  # que no se vea a medio hacer: se pinta de una vez, al final
         texto = self.buscador.text() if hasattr(self, "buscador") else ""
         es_re = self.boton_re.isChecked() if hasattr(self, "boton_re") else True
         if self.ayuda:
             self.ayuda.close()
+            self.ayuda.deleteLater()  # ahora mismo: tiene muchas piezas y retrasaría el cambio de tema
+            QApplication.sendPostedEvents(self.ayuda, QEvent.Type.DeferredDelete)
             self.ayuda = None
+        if hasattr(self, "zona") and self.panel.isVisible():
+            self.reparto = self.zona.sizes()
         abiertas = [(clase, dlg.isMaximized(), dlg.geometry(), dlg.estado()) for clase, dlg in self.sueltas.items()]
         self.cerrar_sueltas()
         self.c = aplicar(QApplication.instance(), self.aj.oscuro)
@@ -132,6 +157,9 @@ class Ventana(QMainWindow):
         self.rx = compilar(texto, es_re)
         self.pintar_reglas()
         self.elegir(self.doc)
+        if self.isVisible():
+            self.colocar()
+        self.setUpdatesEnabled(True)
         for clase, maximizada, sitio, estado in abiertas:  # se rehacen con el idioma y el tema nuevos
             dlg = self.abrir_suelta(clase, estado)
             if maximizada:
@@ -140,6 +168,21 @@ class Ventana(QMainWindow):
                 dlg.setGeometry(sitio)
         if abiertas:
             self.activateWindow()
+
+    def colocar(self):
+        """Pone ya cada pieza en su sitio: Qt lo haría en varias pasadas, con la ventana a la vista."""
+        centro = self.centralWidget()
+        centro.show()
+        piezas = [centro, *centro.findChildren(QWidget)]
+        for w in piezas:
+            w.ensurePolished()
+        for w in reversed(piezas):  # de dentro afuera, para que cada una sepa lo que ocupan las suyas
+            if w.layout():
+                w.layout().invalidate()
+            w.updateGeometry()
+        for w in [self, *piezas]:
+            if w.layout():
+                w.layout().activate()
 
     def ico(self, nombre, color="tinta"):
         return icono(nombre, self.c[color])
@@ -201,8 +244,14 @@ class Ventana(QMainWindow):
         ayuda = QToolButton(text="?", toolTip=t("Ayuda sobre expresiones regulares"))
         ayuda.clicked.connect(self.ver_ayuda)
         reglas = self.herramienta("reglas", t("Elegir qué textos se resaltan y con qué color"), self.reglas, False, " " + t("Reglas de color"))
+        self.boton_filtro = self.herramienta("filtro", t("Ver debajo solo las líneas que cumplen la búsqueda o, si está vacía, las reglas de color"),
+                                             plano=False, rotulo=" " + t("Filtro"))
+        self.boton_filtro.setCheckable(True)
+        self.boton_filtro.setChecked(self.aj.filtro)
+        self.icono_filtro()
+        self.boton_filtro.toggled.connect(self.poner_filtro)
         f = fila(self.buscador, self.cuenta, self.herramienta("sube", t("Anterior (Mayús+Intro)"), lambda: self.paso(-1)),
-                 self.herramienta("baja", t("Siguiente (Intro)"), lambda: self.paso(1)), self.boton_re, ayuda, reglas)
+                 self.herramienta("baja", t("Siguiente (Intro)"), lambda: self.paso(1)), self.boton_re, ayuda, reglas, self.boton_filtro)
         f.setContentsMargins(14, 10, 14, 10)
         c.addLayout(f)
         self.zona_reglas = QWidget()
@@ -224,10 +273,29 @@ class Ventana(QMainWindow):
         f.setContentsMargins(14, 6, 14, 6)
         self.marcas.setLayout(f)
         c.addWidget(self.marcas)
+        # parte de un fichero grande donde aún no se ha buscado
+        self.anterior = QFrame(objectName="marcas")
+        self.que_falta = QLabel()
+        self.boton_anterior = boton("", self.buscar_en_lo_anterior)
+        self.boton_anterior.setToolTip(t("Carga el fichero hasta el principio: ocupa más memoria"))
+        f = fila(self.que_falta, self.boton_anterior, None)
+        f.setContentsMargins(14, 6, 14, 6)
+        self.anterior.setLayout(f)
+        self.anterior.hide()
+        c.addWidget(self.anterior)
         self.vista = Vista(self)
         self.vista.elegida.connect(self.elegir_llamada)
         self.vista.desplazada.connect(self.pintar_pie)
-        c.addWidget(self.vista, 1)
+        self.zona = QSplitter(Qt.Orientation.Vertical, childrenCollapsible=False)
+        self.zona.setHandleWidth(3)
+        self.zona.addWidget(self.vista)
+        self.zona.addWidget(self._panel())
+        self.panel.setVisible(self.aj.filtro)  # ya dentro de la ventana: suelto, se vería un instante como otra ventana
+        self.vista.setMinimumHeight(80)
+        self.zona.setSizes(self.reparto or [650, 350])
+        self.zona.setStretchFactor(0, 65)
+        self.zona.setStretchFactor(1, 35)
+        c.addWidget(self.zona, 1)
         c.addWidget(self._detalle())
         # pie
         pie = QFrame(objectName="pie")
@@ -247,11 +315,31 @@ class Ventana(QMainWindow):
         menos.clicked.connect(lambda: self.cambiar_letra(-1))
         mas.clicked.connect(lambda: self.cambiar_letra(1))
         f = fila(self.pausa, self.vaciar, self.boton_guardar, QLabel(t("Refresco")), self.refresco, self.estado, self.total, menos, mas)
-        f.setStretch(5, 1)
+        f.setStretch(f.indexOf(self.estado), 1)
         f.setContentsMargins(12, 6, 12, 6)
         pie.setLayout(f)
         c.addWidget(pie)
         return w
+
+    def _panel(self):
+        self.panel = QWidget()
+        self.panel.setMinimumHeight(110)
+        c = QVBoxLayout(self.panel)
+        c.setContentsMargins(0, 0, 0, 0)
+        c.setSpacing(0)
+        titulo = QFrame(objectName="titulo_filtro")
+        self.que_filtra = QLabel(textFormat=Qt.TextFormat.PlainText)
+        self.que_filtra.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
+        self.que_filtra.setProperty("fuerte", True)
+        f = fila(self.que_filtra, self.herramienta("cerrar", t("Cerrar el filtro"), lambda: self.boton_filtro.setChecked(False)))
+        f.setStretch(0, 1)
+        f.setContentsMargins(14, 3, 8, 3)
+        titulo.setLayout(f)
+        c.addWidget(titulo)
+        self.vista_filtro = VistaFiltro(self)
+        self.vista_filtro.elegida.connect(self.elegir_filtrada)
+        c.addWidget(self.vista_filtro, 1)
+        return self.panel
 
     def _detalle(self):
         self.detalle = QFrame(objectName="detalle")
@@ -312,7 +400,7 @@ class Ventana(QMainWindow):
         self.setWindowTitle(f"{d.nombre} · {TITULO}" if d else TITULO)
         self.lista.setVisible(self.pestanas.no_caben())
         if not d:
-            self.vista.doc = None
+            self.vista.doc = self.vista_filtro.doc = None
             return
         i = self.docs.index(d) if i is None else i
         if self.pestanas.currentIndex() != i:
@@ -327,6 +415,7 @@ class Ventana(QMainWindow):
         self.refresco.setCurrentIndex(self.refresco.findData(d.cada))
         self.refresco.blockSignals(False)
         self.vista.mostrar(d)
+        self.vista_filtro.mostrar(Filtrado(d, self.coincidencias))
         self.pintar_detalle()
         self.pintar()
 
@@ -339,9 +428,7 @@ class Ventana(QMainWindow):
             return
         registro.apuntar("INFO", t("Fichero cerrado: ") + d.ruta)
         hilo, d.fuente = d.fuente, None
-        self.parados.append(hilo)
-        hilo.finished.connect(lambda: self.parados.remove(hilo) if hilo in self.parados else None)
-        hilo.parar()
+        self.retirar(hilo)
         i = self.docs.index(d)
         self.docs.remove(d)
         self.ajustar_reloj()
@@ -350,7 +437,7 @@ class Ventana(QMainWindow):
         self.pestanas.blockSignals(False)
         self.elegir(self.doc if self.doc in self.docs else self.docs[min(i, len(self.docs) - 1)] if self.docs else None)
         d.vaciar()
-        QTimer.singleShot(1000, gc.collect)  # devuelve ya la memoria de la pestaña cerrada
+        QTimer.singleShot(1000, soltar_memoria)
 
     def ver_lista(self):
         menu = QMenu(self)
@@ -384,13 +471,24 @@ class Ventana(QMainWindow):
                 QMessageBox.warning(self, "TrazaViva", t("No se ha podido abrir ") + ruta + f"\n\n{e.strerror or ''}")
                 continue
             d = Documento(os.path.basename(ruta), ruta)
-            d.fuente = Lector(ruta, d.cada)
-            d.fuente.leido.connect(lambda lineas, parcial, n, d=d: self.llegan(d, lineas, parcial, n))
-            d.fuente.fallo.connect(lambda texto, d=d: self.fallo(d, texto))
-            d.fuente.rotado.connect(lambda d=d: self.rotado(d))
+            self.poner_lector(d)
             registro.apuntar("INFO", t("Fichero abierto: ") + ruta)
             self.nueva(d)
             d.fuente.start()
+
+    def poner_lector(self, d):
+        lector = d.fuente = Lector(d.ruta, d.cada)
+        lector.leido.connect(lambda lineas, parcial, n: self.llegan(d, lineas, parcial, n))
+        lector.previo.connect(lambda bloques, n, inicio, sigue: self.llegan_previas(d, bloques, n, inicio, sigue))
+        lector.contadas.connect(lambda n: self.contadas(d, int(n)))
+        lector.perdido.connect(lambda: self.perdido(d))
+        lector.fallo.connect(lambda texto: self.fallo(d, texto))
+        lector.rotado.connect(lambda: self.rotado(d))
+
+    def retirar(self, hilo):
+        self.parados.append(hilo)
+        hilo.finished.connect(lambda: self.parados.remove(hilo) if hilo in self.parados else None)
+        hilo.parar()
 
     def llegan(self, d, lineas, parcial, n):
         if d not in self.docs:
@@ -398,9 +496,9 @@ class Ventana(QMainWindow):
         d.fuente.recogido()
         d.bytes = d.previos + n
         d.ultimo = n
-        if d.fuente.seguimiento.recortado and not d.aviso:
-            d.aviso = t("Fichero grande: se muestran los últimos 300 MB y lo que vaya llegando")
         primera = not d.lineas
+        if primera and d.fuente.seguimiento.corte:
+            d.inicio, d.delante = d.fuente.seguimiento.corte, None
         nuevas = d.anadir(lineas, parcial)
         if primera:
             d.nuevas = (0, 0.0)  # lo que ya estaba escrito no se destaca
@@ -409,20 +507,89 @@ class Ventana(QMainWindow):
         self.llegadas(d, nuevas, primera)
 
     def rotado(self, d):
+        if d not in self.docs:
+            return
+        if d.inicio:
+            self.perdido(d)
         d.previos += d.ultimo  # el pie cuenta también lo leído del fichero anterior
         registro.apuntar("AVISO", t("Rotado: ") + d.ruta)
+
+    # --- parte anterior de un fichero grande ---
+    def cargar_previo(self, trozos=PREVIOS):
+        """Al subir, otro poco; con sys.maxsize, hasta el principio."""
+        d = self.doc
+        if d.inicio and (not d.cargando or trozos == sys.maxsize):
+            d.cargando, d.hasta_el_principio = True, trozos == sys.maxsize
+            d.fuente.pedir_previo(trozos)
+
+    def buscar_en_lo_anterior(self):
+        d = self.doc
+        if d.hasta_el_principio:
+            d.cargando = d.hasta_el_principio = False
+            d.fuente.pedir_previo(0)
+        else:
+            self.cargar_previo(sys.maxsize)
+        self.pintar_anterior()
+
+    def llegan_previas(self, d, bloques, n, inicio, sigue):
+        if d not in self.docs:
+            return
+        d.fuente.recogido()
+        if not sigue:
+            d.cargando = d.hasta_el_principio = False
+        d.anteponer(bloques, n)
+        d.inicio = int(inicio)
+        if not d.inicio:
+            d.delante = 0
+        if d is self.doc:
+            self.vista.refrescar()
+            self.pintar()
+
+    def contadas(self, d, n):
+        if d.inicio:
+            d.delante = n - d.previas
+            if d is self.doc:
+                self.vista.refrescar()
+                self.vista_filtro.refrescar()
+                self.pintar_pie()
+
+    def perdido(self, d):
+        """El fichero ha empezado de nuevo: queda lo cargado, y lo que hubiera antes ya no se puede leer."""
+        d.inicio, d.cargando, d.hasta_el_principio = 0, False, False
+        if d is self.doc:
+            self.pintar()
+
+    def pintar_anterior(self):
+        """Avisa de que la búsqueda no llega al principio de un fichero grande."""
+        d = self.doc
+        ver = bool(d.inicio and (self.rx or self.activas))
+        if ver:
+            texto = t("Buscando también en lo anterior: faltan {}") if d.hasta_el_principio else t("La búsqueda no incluye los primeros {} del fichero")
+            self.que_falta.setText(texto.format(tamano(d.inicio)))
+            self.boton_anterior.setText(t("Parar") if d.hasta_el_principio else t("Buscar también en lo anterior"))
+        self.anterior.setVisible(ver)
 
     def llegadas(self, d, nuevas, primera=False):
         if d is self.doc:
             if not d.seguir:
                 d.debajo += nuevas
-            self.vista.refrescar()
-            self.pintar()
+            if time.monotonic() - self.repintado > .1:
+                self.repinta()
+            elif not self.repintar.isActive():
+                self.repintar.start()
         elif nuevas and not primera:
             d.sin_ver += nuevas
             self.pestanas.setTabText(self.docs.index(d), f"{d.nombre}  ({'99+' if d.sin_ver > 99 else d.sin_ver})")
 
+    def repinta(self):
+        self.repintar.stop()
+        self.repintado = time.monotonic()
+        self.vista.refrescar()
+        self.pintar()
+
     def fallo(self, d, texto):
+        if d not in self.docs:
+            return
         d.aviso = t("El fichero no está disponible. Se sigue intentando.") if texto else ""
         registro.apuntar("ERROR" if texto else "INFO", f"{d.ruta}: {texto or t('disponible')}")
         self.pintar_pie()
@@ -472,6 +639,7 @@ class Ventana(QMainWindow):
             self.vista.ir_a(i)
         self.pintar_detalle()
         self.vista.refrescar()
+        self.pintar_pie()
 
     def pintar_detalle(self):
         d = self.doc
@@ -574,9 +742,49 @@ class Ventana(QMainWindow):
         self.rx = compilar(self.buscador.text(), self.boton_re.isChecked())
         if self.doc:
             self.doc.actual = None
+            self.vista_filtro.mostrar(Filtrado(self.doc, self.coincidencias))
+            self.filtro_pintado = 0.0
+            if not self.buscador.text():  # la búsqueda pudo dejar la vista desplazada a la derecha
+                self.vista.horizontalScrollBar().setValue(0)
             self.pintar_detalle()
             self.vista.refrescar()
             self.pintar()
+
+    def icono_filtro(self):
+        self.boton_filtro.setIcon(self.ico("filtro", "fondo" if self.boton_filtro.isChecked() else "tinta"))
+
+    def poner_filtro(self, si):
+        if not si:
+            self.reparto = self.zona.sizes()
+        self.aj.filtro = si
+        self.guardar_ajustes()
+        self.icono_filtro()
+        self.panel.setVisible(si)
+        if self.doc:
+            self.vista.refrescar()
+            self.pintar()
+
+    def elegir_filtrada(self, i):
+        self.elegir_llamada(i)
+        self.pintar()
+
+    def pintar_filtro(self):
+        """El panel, como mucho cuatro veces por segundo mientras la búsqueda avanza."""
+        ahora = time.monotonic()
+        if not self.aj.filtro or not self.al_dia and ahora - self.filtro_pintado < .25:
+            return
+        self.filtro_pintado = ahora
+        texto = self.buscador.text()
+        if self.rx is False:
+            titulo = t("Expresión no válida")
+        elif self.rx:
+            titulo = t("Líneas que cumplen: ") + texto
+        elif self.activas:
+            titulo = t("Líneas que cumplen: ") + "  ·  ".join(r["texto"] for r in self.activas)
+        else:
+            titulo = t("Escribe en el buscador o activa una regla de color para filtrar")
+        self.que_filtra.setText(titulo)
+        self.vista_filtro.refrescar()
 
     def escaneo_busqueda(self):
         rx = self.rx
@@ -631,6 +839,8 @@ class Ventana(QMainWindow):
     def insertar(self, pieza):
         self.boton_re.setChecked(True)
         self.buscador.insert(pieza)
+        if pieza[0] == "(" and pieza[-1] == ")":  # para seguir escribiendo dentro
+            self.buscador.cursorBackward(False)
 
     def ver_ayuda(self):
         if not self.ayuda:
@@ -667,6 +877,7 @@ class Ventana(QMainWindow):
         self.zona_reglas.setVisible(bool(self.compiladas))
         self.fila_reglas.addWidget(etiqueta(t("Reglas"), tenue=True))
         self.fichas = []
+        self.contado = (None, 0.0, False)
         for r in self.compiladas:
             ficha = QPushButton(toolTip=t("Dejar de resaltar sin quitarlo") if r["activa"] else t("Volver a resaltar"))
             quitar = QToolButton(text="✕", toolTip=t("Quitar la regla ") + r["texto"], accessibleName=t("Quitar la regla ") + r["texto"])
@@ -732,13 +943,36 @@ class Ventana(QMainWindow):
         self.al_dia = d.avanzar()
         if not self.al_dia and not self.seguido.isActive():
             self.seguido.start()
+        if self.toca_contar(d):
+            self.pintar_cuentas(d, lista, lentas)
+        self.lista.setText(str(len(self.docs)) + " ")
+        self.pintar_filtro()
+        self.pintar_anterior()
+        self.pintar_pie()
+
+    def toca_contar(self, d):
+        """Los recuentos cambian al ritmo del refresco, para que se puedan leer; si cambia lo que se busca, al momento."""
+        que = (id(d), self.rx, tuple(r["rx"] for r in self.activas),
+               d.actual and d.actual - d.previas, self.aj.lentas, self.aj.repetidas)
+        antes, cuando, buscando = self.contado
+        ahora = time.monotonic()
+        if que == antes and not (buscando and self.al_dia):
+            falta = cuando + (.5 if self.al_dia else max(.5, d.cada / 1000)) - ahora
+            if falta > 0:
+                if self.al_dia:
+                    self.recontar.start(int(falta * 1000) + 1)
+                return False
+        self.contado = (que, ahora, que != antes and not self.al_dia)
+        return True
+
+    def pintar_cuentas(self, d, lista, lentas):
         k = -1 if d.actual is None else bisect.bisect_left(lista, d.actual)
         mas = "" if self.al_dia else "…"
         if self.rx is False:
             texto = t("Expresión no válida")
         elif not self.rx and not self.activas:
             texto = ""
-        elif not lista:
+        elif not lista or self.contado[2]:
             texto = t("Sin resultados") if self.al_dia else t("Buscando…")
         elif 0 <= k < len(lista) and lista[k] == d.actual:
             texto = numero(k + 1) + t(" de ") + numero(len(lista)) + mas
@@ -756,19 +990,22 @@ class Ventana(QMainWindow):
             n = len(self.lista_repetidas())
             self.repetidas.setText(contar(n, " serie", " series"))
             self.repetidas.setEnabled(n > 0)
-        self.lista.setText(str(len(self.docs)) + " ")
-        self.pintar_pie()
 
     def pintar_pie(self):
         d = self.doc
         if not d:
             return
-        self.pausa.setText(t("Continuar") if d.pausado else t("Pausar"))
-        self.pausa.setIcon(self.ico("sigue" if d.pausado else "pausa"))
-        vivo = t("En pausa") if d.pausado else self.estado_odbc(d) if d.odbc else t("En vivo")
-        self.estado.setText("   ·   ".join(x for x in (d.aviso or vivo, d.ruta) if x))
+        parado = d.pausado or not d.seguir  # también al subir con la rueda, buscar o seleccionar texto
+        if parado != self.pausa.property("parado"):
+            self.pausa.setProperty("parado", parado)
+            self.pausa.setText(t("Continuar") if parado else t("Pausar"))
+            self.pausa.setIcon(self.ico("sigue" if parado else "pausa"))
+        vivo = t("En pausa") if d.pausado else self.estado_odbc(d) if d.odbc else t("En vivo") if d.seguir else t("En vivo, desplazamiento detenido")
+        grande = t("Fichero grande: sube para ver lo anterior") if d.inicio and not d.aviso else ""
+        self.estado.setText("   ·   ".join(x for x in (d.aviso or vivo, grande, d.ruta) if x))
         self.estado.setToolTip(self.estado.text())
-        self.total.setText(contar(len(d.lineas), " línea", " líneas") + ", " + tamano(d.bytes))
+        lineas = contar(d.total_lineas(), " línea", " líneas") if d.delante is not None else t("Contando líneas…") if d.inicio else ""
+        self.total.setText(", ".join(x for x in (lineas, tamano(d.bytes)) if x))
 
     def estado_odbc(self, d):
         texto, dato = d.estado
@@ -780,7 +1017,7 @@ class Ventana(QMainWindow):
 
     def pausar(self):
         d = self.doc
-        d.pausado = not d.pausado
+        d.pausado = not d.pausado and d.seguir  # con el desplazamiento detenido, un clic basta para continuar
         if not d.odbc:
             d.fuente.ajustar(pausado=d.pausado)
         if not d.pausado:
@@ -808,6 +1045,7 @@ class Ventana(QMainWindow):
         self.aj.letra = max(7, min(24, self.aj.letra + paso))
         self.guardar_ajustes()
         self.vista.poner_letra(self.aj.letra)
+        self.vista_filtro.poner_letra(self.aj.letra)
 
     def cambiar_tema(self):
         self.aj.oscuro = not self.aj.oscuro

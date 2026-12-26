@@ -18,6 +18,7 @@ class Ajustes:
         self.reglas = [{"texto": "error", "re": True, "color": "#ffb3ad", "linea": True, "activa": True}]
         self.lentas = 100       # ms; 0 = no marcar
         self.repetidas = 5      # seguidas; 0 = no marcar
+        self.filtro = False     # el panel de filtro, a la vista
         self.log = False
         try:
             guardado = json.loads(FICHERO.read_text(encoding="utf-8"))

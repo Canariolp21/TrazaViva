@@ -58,6 +58,11 @@ Un programa de escritorio para ver ficheros de texto que otro programa está esc
   <br><sub>Un log en vivo, con una búsqueda en amarillo y tres reglas de color.</sub>
 </p>
 
+<p align="center">
+  <img src="docs/img/08_filtro.png" alt="Panel de filtro debajo de la traza" width="85%">
+  <br><sub><b>Filtro:</b> arriba, la traza completa; abajo, solo las líneas que buscas.</sub>
+</p>
+
 <table>
   <tr>
     <td width="50%"><img src="docs/img/02_odbc.png" alt="Seguimiento de ODBC"><br><sub><b>ODBC en vivo:</b> cada consulta con su tiempo, sus parámetros y sus filas. Marca las lentas y las repetidas.</sub></td>
@@ -81,9 +86,11 @@ Un programa de escritorio para ver ficheros de texto que otro programa está esc
 - **Varios ficheros en pestañas.** Si llegan líneas a una pestaña que no estás mirando, te dice cuántas.
 - **Refresco a tu gusto** en cada fichero: automático o entre 0,25 y 5 segundos. Y un botón para pausar y continuar.
 - **Aguanta los cambios de fichero.** Si el log se vacía o empieza de nuevo con el mismo nombre, sigue leyendo, sin bloquear al programa que lo escribe.
-- **Búsqueda** con texto normal o expresiones regulares, sin distinguir mayúsculas. Trae una [ayuda con ejemplos](docs/img/06_expresiones.png) que se aplican con un clic.
+- **Búsqueda** con texto normal o expresiones regulares, sin distinguir mayúsculas. Trae una [ayuda con ejemplos](docs/img/06_expresiones.png) de fechas, correos, códigos HTTP, tramas de red, SQL y mucho más, que se aplican con un clic. El [manual](Manual_TrazaViva.pdf) las explica todas.
+- **Panel de filtro** debajo de la traza, solo con las líneas que cumplen la búsqueda y en vivo.
 - **Reglas de color** que se recuerdan y valen para todas las pestañas, con el recuento de cada una.
 - **ODBC en vivo (solo en Windows):** conexiones, consultas, parámetros, filas, tiempos y errores.
+- **Ficheros de cualquier tamaño.** Los muy grandes se abren enseguida por el final, y lo anterior se carga al subir, con sus números de línea reales.
 - **Ligero.** Guarda las líneas comprimidas en memoria.
 - **Español, inglés y portugués**, con tema claro y oscuro.
 
@@ -101,20 +108,20 @@ Un programa de escritorio para ver ficheros de texto que otro programa está esc
 
 ### Linux: el programa ya hecho (recomendado)
 
-1. Descarga `TrazaViva-1.6-x86_64.AppImage` desde [Releases](../../releases/latest).
+1. Descarga `TrazaViva-1.7-x86_64.AppImage` desde [Releases](../../releases/latest).
 2. Dale permiso de ejecución y ábrelo:
    ```sh
-   chmod +x TrazaViva-1.6-x86_64.AppImage
-   ./TrazaViva-1.6-x86_64.AppImage
+   chmod +x TrazaViva-1.7-x86_64.AppImage
+   ./TrazaViva-1.7-x86_64.AppImage
    ```
 
 Es un solo fichero y no hay que instalarlo. También puedes darle el permiso en **Propiedades → Permisos** y abrirlo con doble clic. Si dice que falta FUSE, instala el paquete `fuse3` o ábrelo con `--appimage-extract-and-run`.
 
-**Para tenerlo en el menú de aplicaciones**, descarga en su lugar `TrazaViva-1.6-linux-x86_64.tar.gz` e instálalo en tu usuario, sin `sudo`:
+**Para tenerlo en el menú de aplicaciones**, descarga en su lugar `TrazaViva-1.7-linux-x86_64.tar.gz` e instálalo en tu usuario, sin `sudo`:
 
 ```sh
-tar xzf TrazaViva-1.6-linux-x86_64.tar.gz
-cd TrazaViva-1.6-linux-x86_64
+tar xzf TrazaViva-1.7-linux-x86_64.tar.gz
+cd TrazaViva-1.7-linux-x86_64
 ./instalar.sh
 ```
 
@@ -169,7 +176,7 @@ Si solo quieres leer ficheros, no pulses **ODBC**: TrazaViva no se engancha a na
 
 - Para **Windows de 64 bits** (probado en Windows 11) y **Linux x86_64** con escritorio y glibc 2.34 o posterior (probado en Ubuntu 22.04 y 24.04).
 - El seguimiento de ODBC solo existe en Windows.
-- Los ficheros grandes también funcionan. Si uno pasa de 300 MB, TrazaViva abre los últimos 300 MB, que es lo más reciente, y sigue mostrando en vivo todo lo que llega. Lo anterior no se ve ni se busca, para no gastar demasiada memoria. Tu fichero no se modifica.
+- Abre ficheros de cualquier tamaño. Hasta 500 MB se abren enteros; los mayores, por el final, y lo anterior se carga solo al subir. La búsqueda mira lo que está cargado: un aviso lo dice, y **Buscar también en lo anterior** la extiende a todo el fichero, lo que ocupa más memoria. Tu fichero no se modifica.
 - Lee texto en UTF-8, UTF-16 (con su marca inicial) y Windows-1252.
 - En ODBC solo se ve lo que ocurre desde que te conectas, no lo anterior.
 
@@ -236,10 +243,12 @@ trazaviva/
   odbc.py, llamadas.py         seguimiento de ODBC
   ajustes.py, registro.py,
   textos.py                    preferencias, log propio e idiomas
+  ejemplos.py                  ejemplos de la ayuda de expresiones regulares
 recursos/
   agente.js, agente.c          lo que se carga en la aplicación seguida
   textos.json                  traducciones
 exe.spec, version_exe.txt      receta del ejecutable y propiedades del .exe
+imagen_carga.py                dibujo de la ventana de carga (Windows)
 instalador_linux/              instalador y LEEME de la versión de Linux
 pruebas/                       pruebas automáticas
 ejemplo/                       aplicación inventada para probar ODBC
@@ -265,6 +274,7 @@ TrazaViva se apoya en estos proyectos libres. ¡Gracias a sus autores!
 | [PySide6 / Qt](https://doc.qt.io/qtforpython-6/) | interfaz | LGPL-3.0 |
 | [Frida](https://frida.re) | seguimiento de ODBC (solo Windows) | wxWindows 3.1 |
 | [PyInstaller](https://pyinstaller.org/) | crear los ejecutables | GPL-2.0 con excepción |
+| [Tcl/Tk](https://www.tcl-lang.org/) | ventana de carga del `.exe` de Windows | Tcl/Tk |
 
 Detalles de cada licencia en [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) (en inglés).
 

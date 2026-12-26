@@ -22,6 +22,8 @@ The executables built with PyInstaller contain Python and PySide6 with the parts
 
 **Frida (Windows only):** used unmodified. It in turn contains other open-source libraries, including GLib and TinyCC (LGPL-2.1, [text](licenses/LGPL-2.1.txt)), QuickJS (MIT) and Capstone (BSD). Its source code is at <https://github.com/frida>.
 
+**Tcl/Tk (Windows only):** used unmodified, only to show the loading window. Tcl/Tk licence ([text](licenses/Tcl-Tk.txt)), <https://www.tcl-lang.org/>.
+
 **ICU (inside Qt):** Unicode License v3, <https://github.com/unicode-org/icu>.
 
 **X11 and keyboard libraries (Linux only):** some `libxcb-*` and `libxkbcommon*` libraries from Ubuntu 22.04, unmodified, under the MIT/X11 licence: <https://xcb.freedesktop.org/> and <https://xkbcommon.org/>.

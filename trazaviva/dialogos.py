@@ -1,4 +1,6 @@
 """Ventanas de ODBC, reglas de color, ayuda, guardado y diagnóstico."""
+import html
+import re
 import time
 from pathlib import Path
 
@@ -7,12 +9,13 @@ from PySide6.QtGui import QColor, QDesktopServices, QPainter, QSyntaxHighlighter
 from PySide6.QtWidgets import (QAbstractButton, QAbstractItemView, QApplication, QButtonGroup, QCheckBox, QColorDialog,
                                QComboBox, QDialog, QFileDialog, QFrame,
                                QHBoxLayout, QHeaderView, QLabel, QLineEdit, QMenu, QMessageBox, QPlainTextEdit, QPushButton,
-                               QRadioButton, QScrollArea, QTableWidget, QTableWidgetItem, QToolButton, QVBoxLayout,
+                               QRadioButton, QScrollArea, QStackedWidget, QTableWidget, QTableWidgetItem, QToolButton, QVBoxLayout,
                                QWidget)
 
 from . import VERSION, registro
 from .documento import compilar
-from .estilo import PALETA, icono, muestra
+from .ejemplos import HABITUALES, PIEZAS, TIPOS
+from .estilo import PALETA, icono, muestra, tinta_sobre
 from .odbc import Buscador
 from .textos import contar, numero, t, tamano
 
@@ -257,44 +260,100 @@ class DialogoReglas(Dialogo):
 
 
 class DialogoAyuda(Dialogo):
-    EJEMPLOS = [("error|warn", "Líneas con «error» o con «warn»"),
-                ("error.*timeout", "«error» y, más adelante en la línea, «timeout»"),
-                (r"\d{4,} ms", "Tiempos de 1.000 ms o más"), (r"\d{1,3}(\.\d{1,3}){3}", "Direcciones IP"),
-                (r"\b1[0-4]:\d\d:\d\d", "Horas entre las 10:00 y las 14:59"),
-                (r"^(?!.*debug).+", "Líneas que no contienen «debug»")]
-    PIEZAS = [(".", "Un carácter cualquiera"), (".*", "Cualquier texto, o nada"), (r"\d", "Una cifra"),
-              (r"\d+", "Un número de una o más cifras"), ("a|b", "Una cosa u otra"), ("[abc]", "Una de esas letras"),
-              ("{3}", "Lo anterior, 3 veces seguidas"), ("?", "Lo anterior puede no estar"),
-              ("^", "Principio de la línea"), ("$", "Final de la línea"),
-              (r"\.", "Un punto tal cual (\\ anula el símbolo)"), (r"\b", "Límite de palabra")]
-
     def __init__(self, ventana):
-        super().__init__(ventana, t("Ayuda sobre expresiones regulares"), 640, 640)
+        super().__init__(ventana, t("Ayuda sobre expresiones regulares"), 720, 680)
+        self.mono = ventana.vista.fuente.family()
+        self.setStyleSheet(f"[codigo=\"true\"] {{ font-family: '{self.mono}', Consolas; text-align: left; }}")
         self.caja.addWidget(etiqueta(t("Buscar con expresiones regulares"), titulo=True))
         self.caja.addWidget(etiqueta(t("Escribe un patrón en el buscador y se resaltará todo lo que encaje. Con Intro vas a la coincidencia siguiente y con Mayús+Intro a la anterior. El botón")
                                      + " <b>.*</b> " + t("activa o desactiva las expresiones regulares: desactívalo para buscar el texto tal cual.")))
+        segmento = QFrame(objectName="segmento")
+        botones = QHBoxLayout(segmento)
+        botones.setContentsMargins(3, 3, 3, 3)
+        botones.setSpacing(2)
+        self.grupo = QButtonGroup(self)
+        self.hojas = QStackedWidget()
+        self.partes = []  # crear de golpe las tres hojas retrasaría la ventana: ver «seguir»
+        self.resto = QTimer(self, interval=5, timeout=self.seguir)
+        for i, (nombre, nota, bloques, accion) in enumerate((
+                (t("Habituales"), t("Los datos que más se buscan en un log. Haz clic en una expresión para buscarla."), HABITUALES, self.ejemplo),
+                (t("Por tipo"), t("Todo lo que admite TrazaViva, con dos ejemplos de cada tipo. Haz clic en uno para buscarlo."), TIPOS, self.ejemplo),
+                (t("Piezas"), t("Haz clic en una pieza para añadirla a tu búsqueda."), [("", "", PIEZAS)], ventana.insertar))):
+            b = QToolButton(text=nombre, checkable=True, checked=i == 0)
+            self.grupo.addButton(b, i)
+            botones.addWidget(b)
+            zona = QScrollArea(widgetResizable=True, frameShape=QFrame.Shape.NoFrame)
+            self.hojas.addWidget(zona)
+            self.partes.append(self.hoja(zona, nota, bloques, accion))
+        self.grupo.idClicked.connect(self.ver_hoja)
+        self.caja.addLayout(fila(segmento, None))
+        self.caja.addWidget(self.hojas, 1)
+        pie = fila(etiqueta(t("¿Quieres más detalle? La explicación completa, con más ejemplos, está en el manual."), tenue=True), boton(t("Cerrar"), self.close))
+        pie.setStretch(0, 1)
+        self.caja.addLayout(pie)
+        self.ver_hoja(0)
+        self.resto.start()
+
+    def ver_hoja(self, i):
+        """La hoja se enseña siempre entera: si faltaba algo por crear, se crea antes."""
+        for _ in self.partes[i]:
+            pass
+        self.hojas.setCurrentIndex(i)
+
+    def seguir(self):
+        """Las hojas que no se ven se crean a ratos, con la ventana ya abierta."""
+        fin = time.perf_counter() + 0.01
+        for parte in self.partes:
+            for _ in parte:
+                if time.perf_counter() > fin:
+                    return
+        self.resto.stop()
+
+    def hoja(self, zona, nota, bloques, accion):
+        """Llena la hoja por partes: se detiene tras cada expresión."""
         dentro = QWidget()
+        zona.setWidget(dentro)
         lista = QVBoxLayout(dentro)
         lista.setSpacing(4)
         lista.setContentsMargins(0, 0, 6, 0)
-        mono = ventana.vista.fuente.family()
-        for titulo, datos, accion in ((t("Ejemplos: haz clic en uno para buscarlo"), self.EJEMPLOS, self.ejemplo),
-                                      (t("Piezas: haz clic en una para añadirla a tu búsqueda"), self.PIEZAS, ventana.insertar)):
-            lista.addWidget(etiqueta(titulo, fuerte=True))
-            for codigo, texto in datos:
-                b = QPushButton(codigo.replace("&", "&&"))
-                b.setStyleSheet(f"font-family: '{mono}', Consolas; text-align: left;")
-                b.setFixedWidth(210)
+        lista.addWidget(etiqueta(nota, tenue=True))
+        for titulo, forma, datos in bloques:
+            if titulo:
+                nombre = etiqueta(t(titulo), fuerte=True)
+                signo = QLabel(forma, textFormat=Qt.TextFormat.PlainText)
+                signo.setProperty("codigo", True)
+                signo.setProperty("tenue", True)
+                f = fila(nombre, signo)
+                f.setStretch(0, 1)
+                f.setContentsMargins(0, 10, 0, 0)
+                lista.addLayout(f)
+            for codigo, texto, *muestra in datos:
+                b = QPushButton("\n".join(codigo[i:i + 36] for i in range(0, len(codigo), 36)).replace("&", "&&"))
+                b.setProperty("codigo", True)
+                b.setFixedWidth(300)
                 b.setAutoDefault(False)
-                b.clicked.connect(lambda _=0, c=codigo, a=accion: a(c))
-                f = fila(b, etiqueta(t(texto)))
+                b.clicked.connect(lambda _=0, c=codigo: accion(c))
+                e = etiqueta(html.escape(t(texto)) + (f"<br>{self.muestra(codigo, muestra[0])}" if muestra else ""), textFormat=Qt.TextFormat.RichText)
+                f = fila(b, e)
                 f.setStretch(1, 1)
                 lista.addLayout(f)
+                yield
         lista.addStretch(1)
-        zona = QScrollArea(widgetResizable=True, frameShape=QFrame.Shape.NoFrame)
-        zona.setWidget(dentro)
-        self.caja.addWidget(zona, 1)
-        self.caja.addLayout(fila(None, boton(t("Cerrar"), self.close)))
+
+    def muestra(self, codigo, texto):
+        """El texto de ejemplo con lo que encuentra la expresión marcado, como en la ventana principal."""
+        def visible(x):  # el HTML junta los espacios seguidos y quita los de los extremos
+            x = html.escape(x).replace("\t", "\u00a0" * 4)
+            return x.replace(" ", "\u00a0") if x.isspace() else x.replace("  ", "\u00a0\u00a0")
+
+        partes, i, color = [], 0, self.v.aj.color
+        for m in re.finditer(codigo, texto, re.IGNORECASE):
+            if m[0]:
+                partes += [visible(texto[i:m.start()]), f'<span style="background-color: {color}; color: {tinta_sobre(color)};">{visible(m[0])}</span>']
+                i = m.end()
+        partes.append(visible(texto[i:]))
+        return (f"<span style=\"color: {self.v.c['tenue']};\">{t('Ejemplo:')}</span> "
+                f"<span style=\"font-family: '{self.mono}', Consolas;\">{''.join(partes)}</span>")
 
     def ejemplo(self, codigo):
         self.v.boton_re.setChecked(True)

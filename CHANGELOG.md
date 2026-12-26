@@ -4,6 +4,21 @@
 
 Changes in each version of TrazaViva, newest first.
 
+## 1.7 (2026-12-26)
+
+- **Filter panel**: the **Filter** button opens a panel below the log with only the lines that match the search, and it fills up live. The whole log stays above; clicking a line in the panel takes you to it.
+- **Files of any size, with no limit**: up to 500 MB, files open in full. Larger ones open right away at the end, and the earlier part loads by itself as you scroll up. Line numbers are those of the whole file: TrazaViva counts them in the background.
+- **Search the earlier part too**: in a very large file, a notice says which part has not been searched yet, and a button extends the search back to the start.
+- **Less memory and less waiting**: a 1 GB log opens in a third of the time and with less memory than in 1.6, and closing a tab frees its memory.
+- **Much fuller help with regular expressions**: two examples of each common type of data (dates, times, HTTP codes, emails, web and IP addresses, network packets, SQL queries and parameters…) and two of each type of expression TrazaViva supports. Each one shows in colour what it finds, and one click searches for it. The help window opens at once.
+- **Complete guide to regular expressions in the manual**, from scratch, with ready-to-copy recipes and answers to the most common questions.
+- **Fixed**: when you cleared the search, the log could look blank because the window was still scrolled to the right.
+- **Fixed**: if you scrolled up with the mouse wheel, the button still said **Pause** and had to be clicked twice. It now changes to **Resume** and one click is enough.
+- **Fixed**: in large files, the number of lines found kept flickering during the search. It now moves on calmly.
+- **Loading window** (Windows): when you open the `.exe`, the logo and the version appear while it gets ready, and disappear as soon as the program opens.
+- **Smoother switch between light and dark themes**: it no longer slows down after you have opened the help with regular expressions.
+- README and manual updated.
+
 ## 1.6 (2026-12-26)
 
 - **More refresh rates**: 0.25, 0.75, 2.5, 3.5 and 4.5 seconds are new. With the ones there already were, you can now choose automatic, 0.25, 0.5, 0.75 or 1 second, and from there up to 5 in steps of half a second. It still starts at 1 second. The list now opens upwards, inside the window.
@@ -41,6 +56,21 @@ First public version.
 
 Cambios de cada versión de TrazaViva, de la más reciente a la más antigua.
 
+## Versión 1.7 (26-12-2026)
+
+- **Panel de filtro**: el botón **Filtro** abre debajo de la traza un panel solo con las líneas que cumplen la búsqueda, que se va llenando en vivo. La traza completa sigue arriba; al pulsar una línea del panel, salta a ella.
+- **Ficheros de cualquier tamaño, sin límite**: hasta 500 MB se abren enteros. Los mayores se abren enseguida por el final, y lo anterior se carga solo al subir. Los números de línea son los del fichero completo: TrazaViva los cuenta en segundo plano.
+- **Buscar también en lo anterior**: en un fichero muy grande, un aviso dice qué parte falta por buscar y un botón extiende la búsqueda hasta el principio.
+- **Menos memoria y menos espera**: un log de 1 GB se abre en un tercio del tiempo y con menos memoria que en la 1.6, y al cerrar una pestaña se libera su memoria.
+- **Ayuda de expresiones regulares mucho más completa**: dos ejemplos de cada dato habitual (fechas, horas, códigos HTTP, correos, direcciones web e IP, tramas de red, consultas y parámetros de SQL…) y dos de cada tipo de expresión que admite TrazaViva. Cada uno enseña en color lo que encuentra y se busca con un clic. La ventana de ayuda se abre al momento.
+- **Guía completa de expresiones regulares en el manual**, desde cero, con recetas listas para copiar y respuestas a las dudas más comunes.
+- **Arreglado**: al borrar la búsqueda, la traza podía quedarse en blanco porque la ventana seguía desplazada a la derecha.
+- **Arreglado**: si subías con la rueda del ratón, el botón seguía diciendo **Pausar** y había que pulsarlo dos veces. Ahora cambia a **Continuar** y basta con un clic.
+- **Arreglado**: en los ficheros grandes, el recuento de líneas encontradas cambiaba sin parar mientras buscaba. Ahora avanza con calma.
+- **Ventana de carga** (Windows): al abrir el `.exe` se ven el logo y la versión mientras se prepara, y desaparecen en cuanto se abre el programa.
+- **Cambio entre tema claro y oscuro más suave**: ya no se ralentiza después de haber abierto la ayuda de expresiones regulares.
+- README y manual actualizados.
+
 ## Versión 1.6 (26-12-2026)
 
 - **Más tiempos de refresco**: son nuevos 0,25, 0,75, 2,5, 3,5 y 4,5 segundos. Con los que ya había, puedes elegir automático, 0,25, 0,5, 0,75 o 1 segundo, y desde ahí hasta 5 de medio en medio segundo. Sigue empezando en 1 segundo. La lista se abre ahora hacia arriba, dentro de la ventana.
@@ -77,6 +107,21 @@ Primera versión pública.
 # Alterações
 
 Alterações de cada versão do TrazaViva, da mais recente para a mais antiga.
+
+## Versão 1.7 (26-12-2026)
+
+- **Painel de filtro**: o botão **Filtro** abre por baixo do log um painel só com as linhas que correspondem à procura, que se vai enchendo em direto. O log completo continua em cima; ao clicar numa linha do painel, salta para ela.
+- **Ficheiros de qualquer tamanho, sem limite**: até 500 MB abrem-se por inteiro. Os maiores abrem-se logo pelo fim, e o que está antes carrega-se sozinho ao subir. Os números de linha são os do ficheiro completo: o TrazaViva conta-os em segundo plano.
+- **Procurar também no que está antes**: num ficheiro muito grande, um aviso diz que parte falta procurar e um botão estende a procura até ao princípio.
+- **Menos memória e menos espera**: um log de 1 GB abre num terço do tempo e com menos memória do que na 1.6, e ao fechar um separador liberta-se a sua memória.
+- **Ajuda de expressões regulares muito mais completa**: dois exemplos de cada dado habitual (datas, horas, códigos HTTP, e-mails, endereços web e IP, tramas de rede, consultas e parâmetros de SQL…) e dois de cada tipo de expressão que o TrazaViva admite. Cada um mostra a cores o que encontra e procura-se com um clique. A janela de ajuda abre de imediato.
+- **Guia completo de expressões regulares no manual**, do início, com receitas prontas a copiar e respostas às dúvidas mais comuns.
+- **Corrigido**: ao apagar a procura, o log podia ficar em branco porque a janela continuava deslocada para a direita.
+- **Corrigido**: se subisse com a roda do rato, o botão continuava a dizer **Pausar** e era preciso clicar duas vezes. Agora muda para **Continuar** e basta um clique.
+- **Corrigido**: nos ficheiros grandes, a contagem de linhas encontradas mudava sem parar durante a procura. Agora avança com calma.
+- **Janela de arranque** (Windows): ao abrir o `.exe` veem-se o logótipo e a versão enquanto se prepara, e desaparecem assim que o programa abre.
+- **Mudança mais suave entre tema claro e escuro**: já não fica mais lenta depois de abrir a ajuda de expressões regulares.
+- README e manual atualizados.
 
 ## Versão 1.6 (26-12-2026)
 
